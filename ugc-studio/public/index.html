@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGC Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f3f0;--card:#fff;--ink:#141414;--mute:#6b6b6b;--line:#e2e0db;--acc:#ff3b5c;--acc2:#111;--ok:#178a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:22px}header h1 span{color:var(--acc)}
+.credits{font-size:14px;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;padding:24px max(4vw,16px);max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.panel+.panel{margin-top:16px}
+h2{font-size:18px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc2);color:#fff;font-size:13px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+label:first-of-type{margin-top:0}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+input[type=text],input[type=password],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#faf9f7;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer;width:100%}
+.btn.dark{background:var(--acc2)}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.drop{display:flex;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.drop img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}
+.wc{font-size:12px;color:var(--mute);text-align:right;margin-top:4px}.wc.bad{color:var(--acc)}
+details{margin-top:14px;font-size:14px}summary{cursor:pointer;font-weight:600}
+details textarea{font-size:13px;min-height:140px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.item{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#faf9f7;display:flex;flex-direction:column}
+.media{aspect-ratio:9/16;background:#e9e7e2;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:0}
+.media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+.item .acts{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
+.item .acts .btn{font-size:13px;min-height:38px;padding:6px 10px;flex:1}
+.item .acts a{flex:1;text-align:center;text-decoration:none}
+.spin{width:28px;height:28px;border:3px solid #ccc;border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 8px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.empty{color:var(--mute);font-size:14px;padding:24px;text-align:center;border:1.5px dashed var(--line);border-radius:12px}
+.err{color:var(--acc);font-size:13px;padding:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--acc2);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9;max-width:90vw}
+#login{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:10;padding:16px}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;width:min(360px,100%)}
+#login h1{font-size:24px;margin-bottom:16px}
+.tip{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+</head>
+<body>
+<div id="login"><form id="loginForm"><h1>UGC <span style="color:var(--acc)">Studio</span></h1><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"><p class="err" id="loginErr"></p><button class="btn">Log in</button></form></div>
+
+<header><h1>UGC <span>Studio</span></h1><div class="credits" id="credits">kie.ai credits: …</div></header>
+
+<main>
+<section>
+  <div class="panel">
+    <h2><b>1</b> Product</h2>
+    <label for="product">What is it? <span class="hint">short and visual</span></label>
+    <input type="text" id="product" value="pink satin heatless curling headband">
+    <label>Product photo <span class="hint">optional, keeps the product accurate</span></label>
+    <div class="drop" id="drop" tabindex="0" role="button"><img id="prodPrev" alt=""><div class="hint" id="dropTxt">Tap to add a clear photo of the product (white background is best)</div></div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+  </div>
+
+  <div class="panel">
+    <h2><b>2</b> Creator &amp; scene</h2>
+    <label for="creator">Who's filming?</label>
+    <textarea id="creator" rows="2">a woman in her mid 20s with messy brown hair in a loose bun, no makeup, oversized grey hoodie</textarea>
+    <div class="chips" data-for="creator" id="creatorChips"></div>
+    <label for="setting">Where?</label>
+    <textarea id="setting" rows="2">sitting cross-legged on an unmade bed with rumpled white sheets in a slightly cluttered bedroom, soft morning daylight from a window to the side</textarea>
+    <div class="chips" data-for="setting" id="settingChips"></div>
+    <label for="action">What are they doing with it?</label>
+    <input type="text" id="action" value="holds it up to the camera with one hand">
+    <div class="chips" data-for="action" id="actionChips"></div>
+  </div>
+
+  <div class="panel">
+    <h2><b>3</b> What they say</h2>
+    <label for="script">Script <span class="hint">one 8-second clip ≈ 15–22 words</span></label>
+    <textarea id="script">Okay so I slept in this last night and honestly… I didn't think it would work. But look at my hair.</textarea>
+    <div class="wc" id="wc"></div>
+    <div class="chips" id="hookChips"></div>
+    <div class="row" style="margin-top:6px">
+      <div><label for="accent">Accent</label><select id="accent"><option value="a relaxed British accent">British</option><option value="a relaxed American accent">American</option><option value="a relaxed Australian accent">Australian</option><option value="">Any</option></select></div>
+      <div><label for="model">Video quality</label><select id="model"><option value="veo3_fast">Fast (cheaper)</option><option value="veo3">Best quality</option><option value="veo3_lite">Lite (cheapest)</option></select></div>
+    </div>
+    <details><summary>Edit the exact prompts</summary>
+      <p class="hint">These fill in automatically. Edit them to override; press Reset to go back to the template.</p>
+      <label for="imgPrompt">Photo prompt</label><textarea id="imgPrompt"></textarea>
+      <label for="vidPrompt">Video prompt</label><textarea id="vidPrompt"></textarea>
+      <button class="btn ghost" id="reset" type="button" style="margin-top:8px">Reset to template</button>
+    </details>
+  </div>
+</section>
+
+<section>
+  <div class="panel">
+    <h2><b>4</b> Make creator photos</h2>
+    <div class="row">
+      <select id="count" aria-label="How many photos"><option value="1">1 photo</option><option value="2">2 photos</option><option value="3" selected>3 photos</option><option value="4">4 photos</option></select>
+      <button class="btn dark" id="genImg">Make photos</button>
+    </div>
+    <p class="tip">Pick the most real-looking one, then turn it into a talking video. Photos cost ≈18 credits each.</p>
+    <div class="grid" id="photos" style="margin-top:14px"><div class="empty">Your creator photos appear here.</div></div>
+  </div>
+  <div class="panel">
+    <h2><b>5</b> Videos</h2>
+    <div class="grid" id="videos"><div class="empty">Choose a photo above and press “Make video”. Videos take 1–4 minutes.</div></div>
+    <p class="tip">Files are stored on kie.ai temporarily, so download the ones you want to keep.</p>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const PRESETS = {
+  creator: [
+    ['Mid-20s woman', 'a woman in her mid 20s with messy brown hair in a loose bun, no makeup, oversized grey hoodie'],
+    ['30s mum', 'a woman in her early 30s, hair up in a claw clip, light everyday makeup, plain white t-shirt'],
+    ['Early-20s girl', 'a woman in her early 20s with long straight dark hair, minimal makeup, cropped cardigan'],
+    ['20s guy', 'a man in his late 20s with short hair and light stubble, plain black t-shirt'],
+    ['40s woman', 'a woman in her mid 40s with a shoulder-length blonde bob, natural makeup, cosy knitted jumper'],
+  ],
+  setting: [
+    ['Bedroom', 'sitting cross-legged on an unmade bed with rumpled white sheets in a slightly cluttered bedroom, soft morning daylight from a window to the side'],
+    ['Car', 'sitting in the driver seat of a parked car, daylight through the windscreen, seatbelt off, phone held at arm\'s length'],
+    ['Kitchen', 'standing at a kitchen counter with everyday clutter behind them (kettle, fruit bowl, mail), warm overhead light'],
+    ['Bathroom', 'standing in a small bathroom in front of the mirror, products on the sink, bright slightly harsh overhead light'],
+    ['Sofa (evening)', 'curled up on a sofa in a living room in the evening, lit by a warm table lamp, a blanket on their lap'],
+  ],
+  action: [
+    ['Holds it up', 'holds it up to the camera with one hand'],
+    ['Using it', 'is using it, showing it to the camera as they use it'],
+    ['Just unboxed', 'has just opened the parcel and holds it up next to the open box'],
+    ['Points at it', 'points at it on the surface in front of them'],
+  ],
+  hook: [
+    'Okay I need to talk about this {p} because I genuinely didn\'t expect it to work.',
+    'Stop scrolling if you\'ve been looking for a {p}, because this one is actually good.',
+    'I\'ve had this {p} for two weeks now and honestly… I\'m obsessed.',
+    'Everyone keeps asking what I use, so here it is. This {p}.',
+    'Not me buying this {p} off TikTok and it actually being worth it.',
+  ],
+};
+const short = () => $('product').value.trim().split(/\s+/).slice(-2).join(' ') || 'thing';
+
+function chips(boxId, list, onPick) {
+  const box = $(boxId);
+  list.forEach(([name, val]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name;
+    b.onclick = () => onPick(val); box.appendChild(b);
+  });
+}
+['creator', 'setting', 'action'].forEach(k => chips(k + 'Chips', PRESETS[k], v => { $(k).value = v; update(); }));
+chips('hookChips', PRESETS.hook.map((h, i) => ['Hook ' + (i + 1), h]), v => { $('script').value = v.replace('{p}', short()); update(); });
+
+// ---- Prompt templates (the "secret sauce") ----
+function imagePrompt(hasRef) {
+  const p = $('product').value.trim() || 'the product';
+  return [
+    'Candid smartphone selfie photo, vertical 9:16, taken with a front-facing phone camera at arm\'s length.',
+    `The person is ${$('creator').value.trim()}, ${$('setting').value.trim()}.`,
+    `They ${$('action').value.trim().replace(/\bit\b/, `the ${p}`)}.`,
+    hasRef ? `The ${p} must look exactly like the product in the reference photo: same shape, colours, packaging, label and proportions. Do not add or change any text on it.` : '',
+    'Mid-sentence, mouth slightly open, natural relaxed expression, looking into the lens.',
+    'Real skin texture with visible pores and slight redness, flyaway hairs, mild phone-camera noise, natural slightly uneven exposure, not retouched, not a studio shot.',
+    'Looks like a frame from a casual TikTok video filmed at home by a normal person, not an advert.',
+    'No text, no captions, no logos, no watermark.',
+  ].filter(Boolean).join(' ');
+}
+function videoPrompt() {
+  const p = $('product').value.trim() || 'the product';
+  const acc = $('accent').value;
+  return [
+    'Handheld front-facing phone selfie video, vertical.',
+    `The person in the image talks casually to camera like they are FaceTiming a friend, showing the ${p}.`,
+    'Slight natural hand wobble, small head movements, they glance at the product and back at the lens.',
+    `Keep the ${p} looking exactly as it does in the image.`,
+    `They say${acc ? ', in ' + acc : ''}: "${$('script').value.trim()}"`,
+    'Natural pauses and conversational pace, lip movements matched to speech.',
+    'Natural room sound only, no music, no subtitles, no text on screen.',
+    'Same person, room and lighting as the image.',
+  ].join(' ');
+}
+
+let edited = { img: false, vid: false };
+let productUrl = '';
+function update() {
+  if (!edited.img) $('imgPrompt').value = imagePrompt(!!productUrl);
+  if (!edited.vid) $('vidPrompt').value = videoPrompt();
+  const n = $('script').value.trim().split(/\s+/).filter(Boolean).length;
+  $('wc').textContent = `${n} words` + (n > 24 ? ': too long for one 8-second clip, it may get cut off' : '');
+  $('wc').className = 'wc' + (n > 24 ? ' bad' : '');
+}
+['product', 'creator', 'setting', 'action', 'script', 'accent'].forEach(id => $(id).addEventListener('input', update));
+$('imgPrompt').addEventListener('input', () => edited.img = true);
+$('vidPrompt').addEventListener('input', () => edited.vid = true);
+$('reset').onclick = () => { edited = { img: false, vid: false }; update(); };
+
+// ---- API helpers ----
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 5000); }
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error('Please log in'); }
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+async function poll(kind, id, every = 6000) {
+  for (let i = 0; i < 150; i++) {
+    const s = await api(`/api/status?kind=${kind}&id=${encodeURIComponent(id)}`);
+    if (s.state === 'done') return s.urls[0];
+    if (s.state === 'failed') throw new Error(s.error);
+    await new Promise(r => setTimeout(r, every));
+  }
+  throw new Error('Timed out');
+}
+async function credits() { try { $('credits').textContent = `kie.ai credits: ${Math.round((await api('/api/credits')).credits).toLocaleString()}`; } catch {} }
+
+// ---- Product upload ----
+$('drop').onclick = () => $('file').click();
+$('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return;
+  const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  $('prodPrev').src = dataUrl; $('dropTxt').textContent = 'Uploading…';
+  try { productUrl = (await api('/api/upload', { dataUrl, fileName: f.name })).url; $('dropTxt').textContent = 'Photo added. Tap to change.'; }
+  catch (e) { productUrl = ''; $('dropTxt').textContent = 'Upload failed: ' + e.message; }
+  update();
+};
+
+// ---- Cards ----
+function card(container, label) {
+  if (container.querySelector('.empty')) container.innerHTML = '';
+  const el = document.createElement('div'); el.className = 'item';
+  el.innerHTML = '<div class="media"><div><div class="spin"></div><span></span></div></div><div class="acts"></div>';
+  el.querySelector('.media span').textContent = label;
+  container.prepend(el); return el;
+}
+function fail(el, msg) { el.querySelector('.media').innerHTML = ''; const p = document.createElement('div'); p.className = 'err'; p.textContent = 'Failed: ' + msg; el.querySelector('.media').appendChild(p); }
+function link(url, text) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn ghost'; a.textContent = text; return a; }
+
+function showPhoto(el, url) {
+  const m = el.querySelector('.media'); m.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt = 'Creator photo'; m.appendChild(img);
+  const acts = el.querySelector('.acts'); acts.innerHTML = '';
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Make video'; b.onclick = () => makeVideo(url);
+  acts.append(b, link(url, 'Open'));
+}
+function showVideo(el, url, photo) {
+  const m = el.querySelector('.media'); m.innerHTML = ''; const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.loop = true; m.appendChild(v);
+  const acts = el.querySelector('.acts'); acts.innerHTML = '';
+  const again = document.createElement('button'); again.className = 'btn ghost'; again.textContent = 'Retry'; again.onclick = () => makeVideo(photo);
+  acts.append(link(url, 'Download'), again);
+}
+
+// ---- History (this browser only) ----
+const HKEY = 'ugc-history-v1';
+const hist = (() => { try { return JSON.parse(localStorage.getItem(HKEY)) || { photos: [], videos: [] }; } catch { return { photos: [], videos: [] }; } })();
+function save() { try { hist.photos = hist.photos.slice(-40); hist.videos = hist.videos.slice(-40); localStorage.setItem(HKEY, JSON.stringify(hist)); } catch {} }
+hist.photos.forEach(u => showPhoto(card($('photos'), ''), u));
+hist.videos.forEach(v => showVideo(card($('videos'), ''), v.url, v.photo));
+
+// ---- Generate ----
+$('genImg').onclick = async () => {
+  const n = +$('count').value; const prompt = $('imgPrompt').value.trim();
+  if (!prompt) return toast('Add a product and creator first');
+  $('genImg').disabled = true; setTimeout(() => $('genImg').disabled = false, 3000);
+  for (let i = 0; i < n; i++) {
+    const el = card($('photos'), 'Making photo… ~30s');
+    (async () => {
+      try {
+        const { taskId } = await api('/api/image', { prompt, imageUrls: productUrl ? [productUrl] : [] });
+        const url = await poll('image', taskId, 4000);
+        showPhoto(el, url); hist.photos.push(url); save(); credits();
+      } catch (e) { fail(el, e.message); }
+    })();
+  }
+};
+async function makeVideo(photo) {
+  const el = card($('videos'), 'Making video… 1–4 min');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  try {
+    const { taskId } = await api('/api/video', { prompt: $('vidPrompt').value.trim(), imageUrl: photo, model: $('model').value });
+    const url = await poll('video', taskId, 10000);
+    showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
+  } catch (e) { fail(el, e.message); }
+}
+
+// ---- Login ----
+function showLogin() { $('login').style.display = 'grid'; $('pw').focus(); }
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await api('/api/login', { password: $('pw').value }); $('login').style.display = 'none'; credits(); }
+  catch (er) { $('loginErr').textContent = er.message; }
+};
+api('/api/me').then(m => { if (!m.authed) showLogin(); else credits(); }).catch(() => {});
+update();
+}
+</script>
+</body>
+</html>
