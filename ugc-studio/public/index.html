@@ -212,7 +212,7 @@ function videoPrompt() {
     'The clothes keep exactly the same colour, fabric, fit and details throughout, with realistic fabric movement and creases as she moves.',
     `Keep exactly the same framing as the image from start to finish: ${$('framing').value}.`,
     'Same mirror, room and lighting as the image for the whole clip.',
-    'Silent: nobody speaks, no talking, no music. No text or captions on screen.',
+    'Audio: soft natural room ambience only, no speech and no music. No text or captions on screen.',
   ].join(' ');
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -352,11 +352,19 @@ $('genImg').onclick = async () => {
 async function makeVideo(photo) {
   const el = card($('videos'), 'Making video… 1–4 min');
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  try {
-    const { taskId } = await api('/api/video', { prompt: $('vidPrompt').value.trim(), imageUrl: photo, model: $('model').value });
-    const url = await poll('video', taskId, 10000);
-    showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
-  } catch (e) { fail(el, e.message); }
+  const prompt = $('vidPrompt').value.trim(), model = $('model').value;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const { taskId } = await api('/api/video', { prompt, imageUrl: photo, model });
+      const url = await poll('video', taskId, 10000);
+      showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
+      return;
+    } catch (e) {
+      // Veo sometimes fails only on its sound step; one automatic retry usually fixes it
+      if (attempt === 1 && /audio/i.test(e.message)) { el.querySelector('.media span').textContent = 'Sound step failed, retrying… 1–4 min'; continue; }
+      return fail(el, e.message);
+    }
+  }
 }
 
 // ---- Login ----
