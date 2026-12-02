@@ -84,6 +84,12 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <h2><b>2</b> Model &amp; mirror</h2>
     <label>Character <span class="hint">save one from your photos to reuse her in every video</span></label>
     <div class="chars" id="chars"></div>
+    <div id="tweakBox" hidden>
+      <label for="tweak">Change her look <span class="hint">makes a new version you can save</span></label>
+      <input type="text" id="tweak" value="give her a noticeably different face: different face shape, nose, eyes, eyebrows and lips">
+      <div class="chips" id="tweakChips"></div>
+      <button class="btn ghost" id="tweakGo" type="button" style="margin-top:8px">Make new version (≈18 credits)</button>
+    </div>
     <div id="creatorBox">
     <label for="creator">Who's wearing it?</label>
     <textarea id="creator" rows="2">a glamorous woman in her mid 20s with long glossy dark brown hair with a middle part, sun-kissed tanned skin, full glam makeup with glossy nude lips and defined brows, small gold hoop earrings, thin gold rings and almond nails</textarea>
@@ -332,7 +338,39 @@ hist.videos.forEach(v => showVideo(card($('videos'), ''), v.url, v.photo));
 const CKEY = 'ugc-characters-v1';
 let chars = (() => { try { return JSON.parse(localStorage.getItem(CKEY)) || []; } catch { return []; } })();
 function saveChars() { try { localStorage.setItem(CKEY, JSON.stringify(chars)); } catch {} }
+const TWEAKS = [
+  ['Different face', 'give her a noticeably different face: different face shape, nose, eyes, eyebrows and lips'],
+  ['Hair colour', 'change her hair to a rich chestnut brown with subtle caramel highlights'],
+  ['Hair style', 'change her hairstyle to long loose curtain-bang waves'],
+  ['Freckles', 'add light natural freckles across her nose and cheeks'],
+  ['Lighter skin', 'make her skin tone lighter, less tanned'],
+  ['Eye colour', 'give her light hazel-green eyes'],
+];
+TWEAKS.forEach(([n, v]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n;
+  b.onclick = () => { $('tweak').value = v; }; $('tweakChips').appendChild(b);
+});
+$('tweakGo').onclick = async () => {
+  if (!charUrl) return;
+  const change = $('tweak').value.trim(); if (!change) return toast('Say what to change');
+  const prompt = [
+    'Edit this photo. Keep everything the same: pose, outfit, phone, mirror, room, lighting, framing and phone-camera quality.',
+    `Change only the woman's appearance: ${change}.`,
+    'She must look like a clearly different real person from the original, while keeping the same overall glam style.',
+    'Natural realistic skin texture with pores, not retouched, not airbrushed. No text, no logos, no watermark.',
+  ].join(' ');
+  $('tweakGo').disabled = true; setTimeout(() => $('tweakGo').disabled = false, 3000);
+  const el = card($('photos'), 'Making new version… ~30s');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  try {
+    const { taskId } = await api('/api/image', { prompt, imageUrls: [charUrl] });
+    const url = await poll('image', taskId, 4000);
+    showPhoto(el, url); hist.photos.push(url); save(); credits();
+    toast('Done. Press "Save character" under it to use her from now on.');
+  } catch (e) { fail(el, e.message); }
+};
 function renderChars() {
+  $('tweakBox').hidden = !charUrl;
   const box = $('chars'); box.innerHTML = '';
   const tile = (label, sel, onPick, img, onDel) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'char' + (sel ? ' on' : '');
