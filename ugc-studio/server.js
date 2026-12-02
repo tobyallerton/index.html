@@ -15,9 +15,60 @@ const UPLOAD = 'https://kieai.redpandaai.co';
 if (!KIE_KEY) console.warn('Warning: KIE_API_KEY is not set. Generation will fail.');
 if (!PASSWORD) console.warn('Warning: APP_PASSWORD is not set. Anyone with the link can spend your credits.');
 
-const sessions = new Set();
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
+
+// ---- Storage: history, characters and logins shared by all your devices ----
+// On Railway, attach a Volume mounted at /data so this survives redeploys.
+const DATA_DIR = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : path.join(__dirname, 'data'));
+const FILES = path.join(DATA_DIR, 'files');
+fs.mkdirSync(FILES, { recursive: true });
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+let db = { sessions: [], photos: [], videos: [], characters: [] };
+try { db = { ...db, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch {}
+console.log(`Storing data in ${DATA_DIR}${fs.existsSync('/data') ? '' : ' (no /data volume: history resets on redeploy)'}`);
+let saveTimer;
+function saveDb() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const tmp = DB_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, DB_FILE);
+  }, 200);
+}
+const sessions = new Set(db.sessions);
+const newId = () => crypto.randomBytes(12).toString('hex');
+const pub = r => ({ ...r, url: '/files/' + r.file });
+const localFile = u => {
+  const m = /^\/files\/([a-f0-9]+\.(jpg|mp4))$/.exec(u || '');
+  return m && fs.existsSync(path.join(FILES, m[1])) ? path.join(FILES, m[1]) : null;
+};
+
+// Copy a generated file from kie.ai's temporary storage into our own storage
+const FILE_HOSTS = ['tempfile.aiquickdraw.com', 'tempfile.redpandaai.co'];
+async function keepFile(src, ext) {
+  const u = new URL(src);
+  if (u.protocol !== 'https:' || !FILE_HOSTS.includes(u.hostname)) throw new Error('Not a generated file');
+  const r = await fetch(u.href);
+  if (!r.ok) throw new Error('Could not fetch the generated file');
+  const name = `${newId()}.${ext}`;
+  fs.writeFileSync(path.join(FILES, name), Buffer.from(await r.arrayBuffer()));
+  return name;
+}
+
+// Models need a public URL: upload our stored copy to kie.ai temp storage (cached for a day)
+const kieUrlCache = new Map();
+async function toKieUrl(u) {
+  const file = localFile(u);
+  if (!file) return u;
+  const c = kieUrlCache.get(file);
+  if (c && Date.now() - c.at < 86400000) return c.url;
+  const d = await kie(`${UPLOAD}/api/file-base64-upload`, {
+    method: 'POST',
+    body: JSON.stringify({ base64Data: 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64'), uploadPath: 'ugc-studio', fileName: path.basename(file) }),
+  });
+  kieUrlCache.set(file, { url: d.downloadUrl, at: Date.now() });
+  return d.downloadUrl;
+}
 
 function send(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -56,7 +107,7 @@ const routes = {
       password.length === PASSWORD.length && crypto.timingSafeEqual(Buffer.from(password), Buffer.from(PASSWORD));
     if (!ok) return send(res, 401, { error: 'Wrong password' });
     const id = crypto.randomBytes(24).toString('hex');
-    sessions.add(id);
+    sessions.add(id); db.sessions = [...sessions].slice(-50); saveDb();
     res.setHeader('Set-Cookie', `ugc_session=${id}; HttpOnly; Path=/; SameSite=Strict; Max-Age=2592000${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`);
     send(res, 200, { ok: true });
   },
@@ -80,7 +131,7 @@ const routes = {
     const { prompt, imageUrls = [] } = await readBody(req);
     if (!prompt) return send(res, 400, { error: 'Missing prompt' });
     const input = { prompt, aspect_ratio: '9:16', resolution: '1K', output_format: 'jpg' };
-    if (imageUrls.length) input.image_input = imageUrls.slice(0, 8);
+    if (imageUrls.length) input.image_input = await Promise.all(imageUrls.slice(0, 8).map(toKieUrl));
     const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify({ model: 'nano-banana-pro', input }) });
     send(res, 200, { taskId: d.taskId });
   },
@@ -91,9 +142,46 @@ const routes = {
     if (!prompt || !imageUrl) return send(res, 400, { error: 'Missing prompt or image' });
     if (!['veo3', 'veo3_fast', 'veo3_lite'].includes(model)) return send(res, 400, { error: 'Unknown model' });
     const d = await kie(`${KIE}/api/v1/veo/generate`, {
-      method: 'POST', body: JSON.stringify({ prompt, imageUrls: [imageUrl], model, aspectRatio: '9:16' }),
+      method: 'POST', body: JSON.stringify({ prompt, imageUrls: [await toKieUrl(imageUrl)], model, aspectRatio: '9:16' }),
     });
     send(res, 200, { taskId: d.taskId });
+  },
+
+  // Shared history and characters
+  'GET /api/history': async (req, res) => send(res, 200, {
+    photos: db.photos.map(pub), videos: db.videos.map(pub), characters: db.characters.map(pub),
+  }),
+  'POST /api/history': async (req, res) => {
+    const { kind, src, photo } = await readBody(req);
+    if (!['photo', 'video'].includes(kind)) return send(res, 400, { error: 'Bad kind' });
+    const rec = { id: newId(), file: await keepFile(src, kind === 'video' ? 'mp4' : 'jpg'), at: Date.now() };
+    if (kind === 'video') rec.photo = localFile(photo) ? photo : '';
+    db[kind + 's'].push(rec); saveDb();
+    send(res, 200, pub(rec));
+  },
+  'POST /api/history/delete': async (req, res) => {
+    const { id } = await readBody(req);
+    for (const k of ['photos', 'videos']) {
+      const i = db[k].findIndex(r => r.id === id);
+      if (i >= 0) {
+        const [r] = db[k].splice(i, 1);
+        if (!db.characters.some(c => c.file === r.file)) fs.rmSync(path.join(FILES, r.file), { force: true });
+      }
+    }
+    saveDb(); send(res, 200, { ok: true });
+  },
+  'POST /api/characters': async (req, res) => {
+    const { photo } = await readBody(req);
+    const file = localFile(photo);
+    if (!file) return send(res, 400, { error: 'Photo not found' });
+    const name = path.basename(file);
+    if (!db.characters.some(c => c.file === name)) db.characters.push({ id: newId(), file: name, name: 'Character ' + (db.characters.length + 1) });
+    saveDb(); send(res, 200, { characters: db.characters.map(pub) });
+  },
+  'POST /api/characters/delete': async (req, res) => {
+    const { id } = await readBody(req);
+    db.characters = db.characters.filter(c => c.id !== id); saveDb();
+    send(res, 200, { characters: db.characters.map(pub) });
   },
 
   // Unified status: { state: 'pending'|'done'|'failed', urls, error }
@@ -118,20 +206,22 @@ const routes = {
 };
 
 // Download a generated video with the audio track removed (needs ffmpeg; falls back to the original file)
-const FILE_HOSTS = ['tempfile.aiquickdraw.com', 'tempfile.redpandaai.co'];
 function silentDownload(req, res, url) {
-  let src;
-  try { src = new URL(url.searchParams.get('url') || ''); } catch { return send(res, 400, { error: 'Bad url' }); }
-  if (src.protocol !== 'https:' || !FILE_HOSTS.includes(src.hostname)) return send(res, 400, { error: 'Not a generated file' });
+  const raw = url.searchParams.get('url') || '';
+  let src = localFile(raw) ? { href: localFile(raw), back: raw } : null;
+  if (!src) {
+    try { const u = new URL(raw); if (u.protocol === 'https:' && FILE_HOSTS.includes(u.hostname)) src = { href: u.href, back: u.href }; } catch {}
+  }
+  if (!src) return send(res, 400, { error: 'Not a generated file' });
   const ff = spawn('ffmpeg', ['-v', 'error', '-i', src.href, '-an', '-c:v', 'copy', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', 'pipe:1']);
   let started = false;
-  ff.on('error', () => { if (!started) { res.writeHead(302, { Location: src.href }); res.end(); } });
+  ff.on('error', () => { if (!started) { res.writeHead(302, { Location: src.back }); res.end(); } });
   ff.stdout.once('data', () => {
     started = true;
     res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Disposition': `attachment; filename="ugc-${Date.now()}.mp4"` });
   });
   ff.stdout.on('data', d => res.write(d));
-  ff.on('close', code => { if (!started) { res.writeHead(302, { Location: src.href }); res.end(); } else res.end(); });
+  ff.on('close', code => { if (!started) { res.writeHead(302, { Location: src.back }); res.end(); } else res.end(); });
   req.on('close', () => ff.kill('SIGKILL'));
 }
 
@@ -144,6 +234,20 @@ http.createServer(async (req, res) => {
       if (!h) return send(res, 404, { error: 'Not found' });
       if (!['POST /api/login', 'GET /api/me'].includes(key) && !authed(req)) return send(res, 401, { error: 'Please log in' });
       return await h(req, res, url);
+    }
+    // Stored files (login required)
+    if (url.pathname.startsWith('/files/')) {
+      const f = localFile(url.pathname);
+      if (!f || !authed(req)) { res.writeHead(404); return res.end('Not found'); }
+      const st = fs.statSync(f), type = TYPES[path.extname(f)];
+      const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      if (range) { // videos on phones need range requests
+        const start = range[1] ? +range[1] : 0, end = range[2] ? +range[2] : st.size - 1;
+        res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
+        return fs.createReadStream(f, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000' });
+      return fs.createReadStream(f).pipe(res);
     }
     // Static files
     const file = path.join(PUB, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));

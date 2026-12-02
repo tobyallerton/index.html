@@ -303,31 +303,49 @@ function card(container, label) {
 function fail(el, msg) { el.querySelector('.media').innerHTML = ''; const p = document.createElement('div'); p.className = 'err'; p.textContent = 'Failed: ' + msg; el.querySelector('.media').appendChild(p); }
 function link(url, text) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn ghost'; a.textContent = text; return a; }
 
-function showPhoto(el, url) {
+function showPhoto(el, url, id) {
   const m = el.querySelector('.media'); m.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt = 'Mirror photo'; m.appendChild(img);
   const acts = el.querySelector('.acts'); acts.innerHTML = '';
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Make video'; b.onclick = () => makeVideo(url);
   const s = document.createElement('button'); s.className = 'btn ghost'; s.textContent = 'Save character'; s.onclick = () => saveCharacter(url);
   acts.append(b, s, link(url, 'Open'));
+  if (id) acts.append(delBtn(el, id));
 }
-function showVideo(el, url, photo) {
+function showVideo(el, url, photo, id) {
   const m = el.querySelector('.media'); m.innerHTML = ''; const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.loop = true; v.muted = true; m.appendChild(v);
   const acts = el.querySelector('.acts'); acts.innerHTML = '';
   const again = document.createElement('button'); again.className = 'btn ghost'; again.textContent = 'Retry'; again.onclick = () => makeVideo(photo);
   acts.append(link('/api/silent?url=' + encodeURIComponent(url), 'Download (no sound)'), again);
+  if (id) acts.append(delBtn(el, id));
 }
 
 // ---- History (this browser only) ----
-const HKEY = 'ugc-history-outfits-v1';
-const hist = (() => { try { return JSON.parse(localStorage.getItem(HKEY)) || { photos: [], videos: [] }; } catch { return { photos: [], videos: [] }; } })();
-function save() { try { hist.photos = hist.photos.slice(-40); hist.videos = hist.videos.slice(-40); localStorage.setItem(HKEY, JSON.stringify(hist)); } catch {} }
-hist.photos.forEach(u => showPhoto(card($('photos'), ''), u));
-hist.videos.forEach(v => showVideo(card($('videos'), ''), v.url, v.photo));
+// Stored on the server, so every device you log in on sees the same photos, videos and characters
+const EMPTY = { photos: $('photos').innerHTML, videos: $('videos').innerHTML };
+async function keep(kind, src, photo) {
+  try { return await api('/api/history', { kind, src, photo }); }
+  catch { return { url: src }; } // still show it even if saving failed
+}
+async function loadAll() {
+  try {
+    const d = await api('/api/history');
+    $('photos').innerHTML = d.photos.length ? '' : EMPTY.photos;
+    $('videos').innerHTML = d.videos.length ? '' : EMPTY.videos;
+    d.photos.forEach(p => showPhoto(card($('photos'), ''), p.url, p.id));
+    d.videos.forEach(v => showVideo(card($('videos'), ''), v.url, v.photo, v.id));
+    chars = d.characters;
+    if (charUrl && !chars.some(c => c.url === charUrl)) charUrl = '';
+    renderChars(); update();
+  } catch {}
+}
+function delBtn(el, id) {
+  const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = 'Delete'; b.type = 'button';
+  b.onclick = async () => { if (!confirm('Delete this for good?')) return; try { await api('/api/history/delete', { id }); el.remove(); } catch (e) { toast(e.message); } };
+  return b;
+}
 
 // ---- Saved characters (this browser only) ----
-const CKEY = 'ugc-characters-v1';
-let chars = (() => { try { return JSON.parse(localStorage.getItem(CKEY)) || []; } catch { return []; } })();
-function saveChars() { try { localStorage.setItem(CKEY, JSON.stringify(chars)); } catch {} }
+let chars = [];
 const TWEAKS = [
   ['Different face', 'give her a noticeably different face: different face shape, nose, eyes, eyebrows and lips'],
   ['Hair colour', 'change her hair to a rich chestnut brown with subtle caramel highlights'],
@@ -355,7 +373,7 @@ $('tweakGo').onclick = async () => {
   try {
     const { taskId } = await api('/api/image', { prompt, imageUrls: [charUrl] });
     const url = await poll('image', taskId, 4000);
-    showPhoto(el, url); hist.photos.push(url); save(); credits();
+    const r = await keep('photo', url); showPhoto(el, r.url, r.id); credits();
     toast('Done. Press "Save character" under it to use her from now on.');
   } catch (e) { fail(el, e.message); }
 };
@@ -372,11 +390,16 @@ function renderChars() {
   };
   tile('New person', !charUrl, () => { charUrl = ''; renderChars(); update(); });
   chars.forEach((c, i) => tile(c.name, charUrl === c.url, () => { charUrl = c.url; renderChars(); update(); }, c.url,
-    () => { if (charUrl === c.url) charUrl = ''; chars.splice(i, 1); saveChars(); renderChars(); update(); }));
+    async () => {
+      if (!confirm('Delete ' + c.name + '?')) return;
+      try { chars = (await api('/api/characters/delete', { id: c.id })).characters; if (charUrl === c.url) charUrl = ''; renderChars(); update(); }
+      catch (e) { toast(e.message); }
+    }));
 }
-function saveCharacter(url) {
+async function saveCharacter(url) {
   if (chars.some(c => c.url === url)) return toast('Already saved');
-  chars.push({ url, name: 'Character ' + (chars.length + 1) }); saveChars();
+  if (!url.startsWith('/files/')) return toast('This photo could not be stored, so it cannot be saved as a character');
+  try { chars = (await api('/api/characters', { photo: url })).characters; } catch (e) { return toast(e.message); }
   charUrl = url; renderChars(); update(); toast('Saved. New photos will use this character.');
   $('chars').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -393,7 +416,7 @@ $('genImg').onclick = async () => {
       try {
         const { taskId } = await api('/api/image', { prompt, imageUrls: [...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])] });
         const url = await poll('image', taskId, 4000);
-        showPhoto(el, url); hist.photos.push(url); save(); credits();
+        const r = await keep('photo', url); showPhoto(el, r.url, r.id); credits();
       } catch (e) { fail(el, e.message); }
     })();
   }
@@ -416,7 +439,7 @@ async function makeVideo(photo) {
   try {
     const url = await runVideo($('vidPrompt').value.trim(), photo, $('model').value,
       () => el.querySelector('.media span').textContent = 'Sound step failed, retrying… 1–4 min');
-    showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
+    const r = await keep('video', url, photo); showVideo(el, r.url, photo, r.id); credits();
   } catch (e) { fail(el, e.message); }
 }
 
@@ -467,15 +490,14 @@ $('genBatch').onclick = () => {
     (async () => {
       try {
         const { taskId } = await api('/api/image', { prompt: imagePrompt(refs.length, !!charUrl, { setting: setting[1] }), imageUrls });
-        const photo = await poll('image', taskId, 4000);
-        hist.photos.push(photo); save();
+        const photo = (await keep('photo', await poll('image', taskId, 4000))).url;
         const m = el.querySelector('.media'); m.innerHTML = '';
         const img = document.createElement('img'); img.src = photo; img.alt = 'Batch photo';
         const ov = document.createElement('div'); ov.className = 'ov'; ov.textContent = `${setting[0]} · ${move[0]}: making video… 1–4 min`;
         m.append(img, ov);
         const url = await runVideo(videoPrompt({ move: move[1] }), photo, model, () => label('Sound step failed, retrying…'));
-        showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
-        batchDone.push(url); batchProgress(n);
+        const r = await keep('video', url, photo); showVideo(el, r.url, photo, r.id); credits();
+        batchDone.push(r.url); batchProgress(n);
       } catch (e) { fail(el, e.message); }
     })();
   }
@@ -485,10 +507,10 @@ $('genBatch').onclick = () => {
 function showLogin() { $('login').style.display = 'grid'; $('pw').focus(); }
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
-  try { await api('/api/login', { password: $('pw').value }); $('login').style.display = 'none'; credits(); }
+  try { await api('/api/login', { password: $('pw').value }); $('login').style.display = 'none'; credits(); loadAll(); }
   catch (er) { $('loginErr').textContent = er.message; }
 };
-api('/api/me').then(m => { if (!m.authed) showLogin(); else credits(); }).catch(() => {});
+api('/api/me').then(m => { if (!m.authed) showLogin(); else { credits(); loadAll(); } }).catch(() => {});
 update();
 }
 </script>
