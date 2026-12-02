@@ -146,7 +146,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
   <div class="panel vonly">
     <h2><b>3</b> Movement</h2>
     <label for="move">What does she do in the 8 seconds?</label>
-    <textarea id="move" rows="2">slowly turns her body left, then right, to show the outfit from each side, then faces the mirror again with a relaxed pose</textarea>
+    <textarea id="move" rows="2">slowly turns her body to a three-quarter angle to the left, then to the right, to show the outfit from each side, then faces the mirror again with a relaxed pose</textarea>
     <div class="chips" id="moveChips"></div>
     <label for="model">Video quality</label>
     <select id="model"><option value="veo3_fast">Fast (cheaper)</option><option value="veo3">Best quality</option><option value="veo3_lite">Lite (cheapest)</option></select>
@@ -283,8 +283,8 @@ const PRESETS = {
     ['Hallway', 'a full-length mirror in a narrow hallway at home, coats on hooks and shoes on the floor, warm evening light'],
   ],
   move: [
-    ['Turn side to side', 'slowly turns her body left, then right, to show the outfit from each side, then faces the mirror again with a relaxed pose'],
-    ['Show the back', 'turns to the side and then partly away from the mirror, looking over her shoulder to show the back of the outfit, then turns back to face the mirror'],
+    ['Turn side to side', 'slowly turns her body to a three-quarter angle to the left, then to the right, to show the outfit from each side, then faces the mirror again with a relaxed pose'],
+    ['Show the back', 'turns to a side profile and twists her hips slightly so more of the back of the outfit shows in the mirror, glancing over her shoulder, then turns back to face the mirror'],
     ['Adjust & pose', 'shifts her weight from one leg to the other, adjusts and smooths the top with her free hand, then rests her hand on her hip'],
     ['Hand on hip', 'moves between a few relaxed poses: hand on hip, hand in pocket, a slight twist at the waist, small hip sways'],
     ['Step closer', 'takes a small step towards the mirror and back again, showing how the outfit moves and fits as she walks'],
@@ -325,7 +325,8 @@ function videoPrompt(o = {}) {
     'Vertical phone video filmed in a mirror, like a real outfit try-on clip on TikTok.',
     'The woman from the image films her reflection with her phone held directly in front of her face for the entire clip. Her face must never be visible: the phone covers it from eyebrows to chin in every single frame, including when she turns, and she never lowers the phone or moves it to the side.',
     `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
-    'Smooth, natural, unhurried movements.',
+    'Smooth, natural, unhurried movements. She never turns fully away from the mirror: at most a three-quarter or side angle, so the phone stays in front of her face.',
+    'Anatomy: she has exactly two arms and two hands at all times. One hand holds the phone, the other moves naturally. No extra, duplicated or missing arms, hands or fingers.',
     'Locked framing for the whole clip: she stays in the same spot, the camera does not zoom, push in or move closer, and the mirror edges stay in the same place in the frame. Only a tiny natural handheld shake.',
     'The clothes keep exactly the same colour, fabric, fit and details throughout, with realistic fabric movement and creases as she moves.',
     `Whenever the side or back of the outfit is visible, it is ${($('back').value.trim() || 'plain and closed, the same fabric and colour as the front, with no cut-outs or openings')}.`,

@@ -117,7 +117,7 @@ async function makeVideo() {
   const prompt = mode() === 'product'
     ? `Replace the main product shown in the video with the exact product in the reference image: ${p.outfit}. It must match the reference exactly: same shape, colours, materials, packaging, label and logo text, at a realistic size, held and moved in exactly the same way as the original product. Keep everything else the same: hands, people, movements, camera motion, timing, background and lighting.${extra ? ' Also: ' + extra + '.' : ''} Do not add any text, captions or watermarks.`
     : mode() === 'copy'
-    ? `A woman ${p.kind === 'clothing' ? 'wearing ' + p.outfit : 'showing ' + p.outfit}, copying the movements and timing of the reference video naturally, like a real phone video. Keep her face, clothes and the product exactly as in the photo.`
+    ? `A woman ${p.kind === 'clothing' ? 'wearing ' + p.outfit : 'showing ' + p.outfit}, copying the movements and timing of the reference video naturally, like a real phone video. Keep her face, clothes and the product exactly as in the photo. She has exactly two arms and two hands at all times; no extra or duplicated limbs.`
     : '';
   const el = U.card($('rcVideos'), 'Making video… this can take 3–10 min');
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
