@@ -1,5 +1,7 @@
 # UGC Studio
 
+Live app: https://indexhtml-production-f23124da.up.railway.app
+
 Make realistic AI "UGC" product videos: product → AI creator photo → 8-second talking video.
 
 - Creator photos: Nano Banana Pro (≈18 kie.ai credits each)

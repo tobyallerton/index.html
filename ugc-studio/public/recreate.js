@@ -127,7 +127,12 @@ async function makeVideo() {
     const url = await U.poll('image', taskId, 10000);
     const r = await U.keep('video', url, image);
     U.showVideo(el, r.url, image, r.id); U.credits();
-  } catch (e) { U.fail(el, e.message); }
+  } catch (e) {
+    let msg = e.message;
+    if (/no valid character|character.*detect|no (person|human|face)/i.test(msg))
+      msg = 'No person was found in your video. “Copies the moves” and “Swap the person” need someone whose head, shoulders and body are visible. For product-only or hands-only videos, choose “Swap the product”. (Failed videos are not charged.)';
+    U.fail(el, msg);
+  }
 }
 
 function init() {
