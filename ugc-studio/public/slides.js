@@ -154,9 +154,9 @@ function slidePrompt(aspect, s, nClothes, hasChar) {
   return [
     `Vertical ${aspect} photo for a TikTok photo slideshow. It must look like a real, casual iPhone photo taken by an ordinary person, not an advert or studio shot.`,
     `Scene: ${s.scene}`,
-    s.has_person && hasChar ? `The woman must be exactly the same woman as in the ${nClothes ? 'last reference photo' : 'reference photo'}: identical face, hair, skin tone and body shape. Copy only her, not her clothes, pose or background.` : '',
+    s.has_person && hasChar ? `The woman must be exactly the same woman as in the ${nClothes ? 'last reference photo' : 'reference photo'}: identical face, hair, skin tone and body shape. Copy only her, not her clothes, pose, phone position or background.` : '',
     s.has_person && !hasChar ? `The woman is ${p.creator}.` : '',
-    s.has_person ? 'If she is taking a mirror selfie, her phone covers her face from eyebrows to chin.' : '',
+    s.has_person ? 'If she is taking a mirror selfie, her phone is held directly in front of her face and completely covers it from eyebrows to chin; never beside her face.' : '',
     s.shows_product && p.kind !== 'clothing' ? `The product in the photo is ${p.outfit}. It must look exactly like the product in the ${ref}: same shape, size, colours, materials, packaging, label and logo text. Show it held, used or displayed naturally for this kind of product; do not change or invent its design.` : '',
     s.shows_product && p.kind === 'clothing' ? `The clothing is ${p.outfit}.${nClothes ? ` It must exactly match the clothing in the ${ref}: same colours, fabric, cut, fit and details.` : ''} Do not add any design details that are not there: no extra cut-outs, slits, straps, bows, logos or prints.${p.back ? ' Where the back shows, it is ' + p.back + '.' : ''}` : '',
     where.length ? `Leave calm, uncluttered space at the ${[...new Set(where)].join(' and ')} of the frame for text, and keep faces and the product out of that space.` : '',

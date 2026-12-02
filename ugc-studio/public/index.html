@@ -309,8 +309,8 @@ function imagePrompt(nRefs, hasChar, o = {}) {
   return [
     'Candid mirror selfie photo, vertical 9:16, taken on an iPhone.',
     hasChar ? `A woman stands in front of ${setting}.` : `${cap($('creator').value.trim())} stands in front of ${setting}.`,
-    hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical face and facial features, hair colour and style, skin tone, makeup style and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : '',
-    'She holds her phone, in a phone case, up in front of her face with one hand to photograph her reflection. The phone covers her face from eyebrows to chin: her eyes, nose and mouth are hidden behind the phone, only her hair, the top of her forehead and her ears show.',
+    hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose, phone position or background.` : '',
+    'She holds her phone, in a phone case, directly in front of her face with one hand to photograph her reflection. Her face must NOT be visible: the phone completely covers her face from eyebrows to chin, so her eyes, nose and mouth are hidden behind it, and only her hair, the top of her forehead and her ears show. Never hold the phone beside her face.',
     `She is wearing ${outfit}.`,
     nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? 'first ' + nRefs + ' reference photos' : hasChar ? 'first reference photo' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
     'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
@@ -323,7 +323,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
 function videoPrompt(o = {}) {
   return [
     'Vertical phone video filmed in a mirror, like a real outfit try-on clip on TikTok.',
-    'The woman from the image films her reflection with her phone held up in front of her face for the entire clip. The phone covers her face from eyebrows to chin in every frame: she never lowers or moves the phone away, so her eyes, nose and mouth are never visible.',
+    'The woman from the image films her reflection with her phone held directly in front of her face for the entire clip. Her face must never be visible: the phone covers it from eyebrows to chin in every single frame, including when she turns, and she never lowers the phone or moves it to the side.',
     `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
     'Smooth, natural, unhurried movements.',
     'Locked framing for the whole clip: she stays in the same spot, the camera does not zoom, push in or move closer, and the mirror edges stay in the same place in the frame. Only a tiny natural handheld shake.',
