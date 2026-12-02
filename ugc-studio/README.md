@@ -14,8 +14,9 @@ Make realistic AI "UGC" product videos: product → AI creator photo → 8-secon
    - `KIE_API_KEY` = your key from kie.ai (API Key page)
    - `APP_PASSWORD` = any password you choose (you'll type this to log in)
 4. **Settings → Networking → Generate Domain**. Open that link and log in.
+5. **Add a Volume** (right-click the service → Attach Volume) with mount path `/data`. This keeps your photos, videos, characters and logins when Railway redeploys. Without it they reset on every deploy.
 
-No build step or database is needed. Generated files are stored on kie.ai temporarily, so download the videos you want to keep.
+No database is needed: history and characters are saved as files in `/data` and shared by every device you log in on.
 
 ## Run locally
 
