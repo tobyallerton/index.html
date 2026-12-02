@@ -1,0 +1,136 @@
+// UGC Studio: recreate an uploaded video with AI.
+// "copy": a new starting photo (your character + product, same shot) is animated with the video's exact moves (Kling Motion Control).
+// "swap": the person in the original video is replaced by your character (Wan Animate Replace).
+(() => {
+const $ = id => document.getElementById(id);
+let U, vid = null; // vid: { url, dur, w, h, size, frame }
+let startPhoto = '';
+const RATES = {
+  'kling-2.6|720p': 12.6, 'kling-2.6|1080p': 20.2, 'kling-3.0|720p': 22.7, 'kling-3.0|1080p': 30.2,
+  'wan-replace|480p': 6, 'wan-replace|580p': 9.5, 'wan-replace|720p': 12.5,
+};
+const QUALITIES = {
+  copy: [['kling-2.6|720p', 'Kling 2.6 · 720p (cheapest)'], ['kling-2.6|1080p', 'Kling 2.6 · 1080p'], ['kling-3.0|720p', 'Kling 3.0 · 720p (best moves)'], ['kling-3.0|1080p', 'Kling 3.0 · 1080p']],
+  swap: [['wan-replace|480p', 'Wan · 480p (cheapest)'], ['wan-replace|580p', 'Wan · 580p'], ['wan-replace|720p', 'Wan · 720p']],
+};
+const mode = () => document.querySelector('input[name=rcMode]:checked').value;
+
+function fillQualities() {
+  const q = $('rcQuality'); q.innerHTML = '';
+  QUALITIES[mode()].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; q.appendChild(o); });
+  $('rcStartBox').hidden = mode() !== 'copy';
+  $('rcSwapNote').hidden = mode() !== 'swap';
+  info();
+}
+function info() {
+  const rate = RATES[$('rcQuality').value] || 12.6, secs = vid ? Math.min(30, vid.dur) : 8;
+  const start = mode() === 'copy' ? 18 : 0;
+  $('rcCost').textContent = `≈ ${Math.round(secs * rate + start)} credits${vid ? '' : ' for an 8-second video'} (${rate} per second${start ? ' + 18 for the starting photo' : ''})`;
+  let warn = '';
+  if (vid && vid.dur < 3) warn = 'The video must be at least 3 seconds long.';
+  else if (vid && vid.dur > 30) warn = 'Only the first 30 seconds can be used: trim the video first for the best result.';
+  else if (vid && mode() === 'swap' && vid.size > 10 * 1024 * 1024) warn = 'Swap mode only takes videos up to 10 MB: use “copies the moves”, or a smaller file.';
+  if (mode() === 'swap' && !U.charUrl() && !startPhoto) warn += (warn ? ' ' : '') + 'Swap mode needs your character: pick a saved character on the left.';
+  $('rcWarn').textContent = warn;
+  $('rcGo').disabled = !vid || (mode() === 'copy' && !startPhoto) || (mode() === 'swap' && !U.charUrl() && !startPhoto);
+  $('rcGo').textContent = mode() === 'copy' && !startPhoto ? 'Make a starting photo first' : 'Make video';
+}
+
+// Grab the first frame in the browser (works without ffmpeg on the server)
+function firstFrame(file) {
+  return new Promise((resolve, reject) => {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.src = URL.createObjectURL(file);
+    v.onloadedmetadata = () => { v.currentTime = Math.min(0.2, v.duration / 2); };
+    v.onseeked = () => {
+      const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0);
+      resolve({ dataUrl: c.toDataURL('image/jpeg', 0.9), dur: v.duration, w: v.videoWidth, h: v.videoHeight });
+    };
+    v.onerror = () => reject(new Error('This video format cannot be read: use MP4 or MOV'));
+  });
+}
+
+async function onFile(file) {
+  if (!file) return;
+  if (!/^video\/(mp4|quicktime)$/.test(file.type)) return U.toast('Please upload an MP4 or MOV video');
+  if (file.size > 100 * 1024 * 1024) return U.toast('Video is too big (max 100 MB)');
+  $('rcDropTxt').textContent = 'Reading the video…';
+  try {
+    const fr = await firstFrame(file);
+    $('rcPreview').src = URL.createObjectURL(file); $('rcPreview').hidden = false;
+    $('rcDropTxt').textContent = 'Uploading…';
+    const up = await fetch('/api/upload-video', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+    const j = await up.json(); if (!up.ok) throw new Error(j.error || 'Upload failed');
+    const frame = (await U.api('/api/files', { dataUrl: fr.dataUrl })).url;
+    vid = { url: j.url, dur: fr.dur, w: fr.w, h: fr.h, size: file.size, frame };
+    startPhoto = ''; $('rcStarts').innerHTML = '';
+    $('rcDropTxt').textContent = `${file.name} · ${fr.dur.toFixed(1)} s · ${(file.size / 1048576).toFixed(1)} MB. Tap to change.`;
+  } catch (e) { vid = null; $('rcDropTxt').textContent = 'Upload failed: ' + e.message; }
+  info();
+}
+
+function startPrompt(nProd, hasChar) {
+  const p = U.product();
+  const prodRef = nProd ? (nProd > 1 ? `reference photos 2 to ${nProd + 1}` : 'the second reference photo') : '';
+  return [
+    'Recreate the shot in the first reference photo as a new, real-looking vertical phone photo: the same framing, camera angle, distance, pose and body position, the same kind of setting and lighting, but a slightly different room and props so it is clearly a new photo.',
+    hasChar ? 'The person must be exactly the woman in the last reference photo: identical face, hair, skin tone and body shape.' : `The person is ${p.creator}.`,
+    p.kind === 'clothing'
+      ? `She is wearing ${p.outfit}${nProd ? `, exactly matching the clothing in ${prodRef}: same colours, fabric, cut and details` : ''}. Do not add design details that are not there.`
+      : `In place of whatever product the person in the first photo shows, she holds or shows ${p.outfit}${nProd ? `, exactly matching the product in ${prodRef}: same shape, colours, packaging, label and logo text` : ''}, in the same way and at a realistic size.`,
+    'If the first photo is a mirror selfie, her phone covers her face.',
+    'Natural light and real textures, not airbrushed. No text, captions, stickers, interface elements, watermarks or other brand logos.',
+  ].join(' ');
+}
+
+async function makeStart() {
+  if (!vid) return U.toast('Upload a video first');
+  const p = U.product(); if (!p.outfit) return U.toast('Pick or describe the product on the left first');
+  const prods = U.refs(), char = U.charUrl();
+  const el = U.card($('rcStarts'), 'Making starting photo… ~30s');
+  $('rcStartGo').disabled = true; setTimeout(() => $('rcStartGo').disabled = false, 3000);
+  try {
+    const { taskId } = await U.api('/api/image', { prompt: startPrompt(prods.length, !!char), imageUrls: [vid.frame, ...prods, ...(char ? [char] : [])] });
+    const url = (await U.keep('photo', await U.poll('image', taskId, 4000))).url;
+    const m = el.querySelector('.media'); m.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt = 'Starting photo'; m.appendChild(img);
+    const acts = el.querySelector('.acts'); acts.innerHTML = '';
+    const use = document.createElement('button'); use.className = 'btn'; use.type = 'button'; use.textContent = 'Use this';
+    use.onclick = () => { startPhoto = url; $('rcStarts').querySelectorAll('.item').forEach(x => x.classList.toggle('picked', x === el)); info(); };
+    acts.append(use); use.click(); U.credits();
+  } catch (e) { U.fail(el, e.message); }
+}
+
+async function makeVideo() {
+  if (!vid) return;
+  const [engine, quality] = $('rcQuality').value.split('|');
+  const image = mode() === 'copy' ? startPhoto : (startPhoto || U.charUrl());
+  const p = U.product();
+  const prompt = mode() === 'copy'
+    ? `A woman ${p.kind === 'clothing' ? 'wearing ' + p.outfit : 'showing ' + p.outfit}, copying the movements and timing of the reference video naturally, like a real phone video. Keep her face, clothes and the product exactly as in the photo.`
+    : '';
+  const el = U.card($('rcVideos'), 'Making video… this can take 3–10 min');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('rcGo').disabled = true; setTimeout(info, 4000);
+  try {
+    const { taskId } = await U.api('/api/motion', { video: vid.url, image, prompt, engine, quality });
+    const url = await U.poll('image', taskId, 10000);
+    const r = await U.keep('video', url, image);
+    U.showVideo(el, r.url, image, r.id); U.credits();
+  } catch (e) { U.fail(el, e.message); }
+}
+
+function init() {
+  U = window.UGC;
+  $('rcDrop').onclick = () => $('rcFile').click();
+  $('rcDrop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('rcFile').click(); } };
+  $('rcFile').onchange = () => { const f = $('rcFile').files[0]; $('rcFile').value = ''; onFile(f); };
+  document.querySelectorAll('input[name=rcMode]').forEach(r => r.onchange = fillQualities);
+  $('rcQuality').onchange = info;
+  $('rcStartGo').onclick = makeStart;
+  $('rcGo').onclick = makeVideo;
+  document.addEventListener('ugc-loaded', info);
+  fillQualities();
+}
+if (window.UGC) init(); else document.addEventListener('ugc-ready', init, { once: true });
+})();

@@ -42,7 +42,9 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .cost{font-size:14px;margin-top:10px;font-weight:600}
 .tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}.tabs button{font:inherit;font-weight:600;font-size:15px;border:0;background:transparent;color:var(--mute);padding:8px 16px;border-radius:9px;cursor:pointer;min-height:40px}.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 header{flex-wrap:wrap}
-body.slides .vonly{display:none!important}body:not(.slides) .sonly{display:none!important}
+body[data-tab=slides] .vonly,body[data-tab=recreate] .vonly{display:none!important}body:not([data-tab=slides]) .sonly{display:none!important}body:not([data-tab=recreate]) .ronly{display:none!important}
+.item.picked{outline:3px solid var(--acc);outline-offset:-3px}.modes{display:grid;gap:8px}.modes label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;font-weight:400;cursor:pointer}.modes label b{display:block}.modes input{margin-top:4px;width:18px;height:18px;flex:none}
+#rcPreview{width:100%;max-height:360px;border-radius:10px;background:#000;margin-top:10px}
 .fmts{display:grid;gap:10px;margin-top:14px}.fmt{position:relative;display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;background:#faf9f7}.fmt.on{border-color:var(--acc)}
 .fthumb{width:54px;height:72px;border-radius:8px;background:#e9e7e2;display:grid;place-items:center;overflow:hidden;flex:none;color:var(--mute);font-size:20px}.fthumb img{width:100%;height:100%;object-fit:cover}
 .finfo{display:flex;flex-direction:column;gap:2px;font-size:14px;padding-right:28px}.finfo span{color:var(--mute);font-size:13px}.finfo small{color:var(--mute);font-size:12px}
@@ -85,10 +87,10 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 .tip{font-size:13px;color:var(--mute);margin-top:10px}
 </style>
 </head>
-<body>
+<body data-tab="videos">
 <div id="login"><form id="loginForm"><h1>UGC <span style="color:var(--acc)">Studio</span></h1><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"><p class="err" id="loginErr"></p><button class="btn">Log in</button></form></div>
 
-<header><h1>UGC <span>Studio</span></h1><nav class="tabs" aria-label="Mode"><button type="button" class="on" data-tab="videos">Videos</button><button type="button" data-tab="slides">Slideshows</button></nav><div class="credits" id="credits">kie.ai credits: …</div></header>
+<header><h1>UGC <span>Studio</span></h1><nav class="tabs" aria-label="Mode"><button type="button" class="on" data-tab="videos">Videos</button><button type="button" data-tab="slides">Slideshows</button><button type="button" data-tab="recreate">Recreate video</button></nav><div class="credits" id="credits">kie.ai credits: …</div></header>
 
 <main>
 <section>
@@ -217,6 +219,36 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <p class="cost" id="ssCost"></p>
     <p class="tip">Uses the outfit photos and character from the left. Each version gets slightly different wording and scenes. Edit any text on a slide and it updates instantly.</p>
     <div id="shows"><div class="empty">Your slideshows appear here.</div></div>
+  </div>
+</section>
+
+<section class="ronly">
+  <div class="panel">
+    <h2><b>3</b> Upload a video</h2>
+    <p class="tip" style="margin-top:0">A video you want to copy, 3–30 seconds, MP4 or MOV (save it from TikTok or screen-record it).</p>
+    <div class="drop" id="rcDrop" tabindex="0" role="button"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E"><div class="hint" id="rcDropTxt">Tap to choose a video</div></div>
+    <input type="file" id="rcFile" accept="video/mp4,video/quicktime" hidden>
+    <video id="rcPreview" controls muted playsinline hidden></video>
+  </div>
+  <div class="panel">
+    <h2><b>4</b> Recreate it</h2>
+    <div class="modes">
+      <label><input type="radio" name="rcMode" value="copy" checked><span><b>Your character copies the moves</b><span class="hint">A new starting photo with your character and product in the same shot, then animated with the video's exact moves. Best for remaking a video for your product.</span></span></label>
+      <label><input type="radio" name="rcMode" value="swap"><span><b>Swap the person only</b><span class="hint">Keeps the original video (room, items, moves) and replaces the person with your saved character. Cheaper, but the original product stays.</span></span></label>
+    </div>
+    <label for="rcQuality">Quality</label>
+    <select id="rcQuality"></select>
+    <p class="cost" id="rcCost"></p>
+    <p class="hint" id="rcWarn" style="color:var(--acc)"></p>
+    <div id="rcStartBox">
+      <label>Starting photo <span class="hint">uses the product and character on the left</span></label>
+      <button class="btn dark" id="rcStartGo" type="button">Make starting photo (≈18 credits)</button>
+      <div class="grid" id="rcStarts" style="margin-top:12px"></div>
+    </div>
+    <p class="hint" id="rcSwapNote" hidden>Uses your saved character (left). Tip: a clear, front-facing photo of her works best.</p>
+    <button class="btn" id="rcGo" type="button" style="margin-top:14px">Make video</button>
+    <div class="grid" id="rcVideos" style="margin-top:14px"></div>
+    <p class="tip">Videos take 3–10 minutes. They're saved to your Videos history too. Download them with “Download (no sound)”.</p>
   </div>
 </section>
 </main>
@@ -640,14 +672,14 @@ $('loginForm').onsubmit = async e => {
 // Tabs
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.body.classList.toggle('slides', b.dataset.tab === 'slides');
+  document.body.dataset.tab = b.dataset.tab;
   try { localStorage.setItem('ugc-tab', b.dataset.tab); } catch {}
 });
-try { if (localStorage.getItem('ugc-tab') === 'slides') document.querySelector('.tabs [data-tab=slides]').click(); } catch {}
+try { const t = localStorage.getItem('ugc-tab'); if (t && t !== 'videos') document.querySelector(`.tabs [data-tab=${t}]`)?.click(); } catch {}
 
 // Shared with slides.js
 window.UGC = {
-  api, poll, toast, credits,
+  api, poll, toast, credits, card, fail, showVideo, keep,
   refs: () => refs.map(r => r.url),
   charUrl: () => charUrl,
   product: () => ({ kind: $('kind').value, outfit: $('outfit').value.trim(), back: $('kind').value === 'clothing' ? $('back').value.trim() : '', creator: $('creator').value.trim() }),
@@ -659,5 +691,6 @@ update();
 }
 </script>
 <script src="slides.js"></script>
+<script src="recreate.js"></script>
 </body>
 </html>

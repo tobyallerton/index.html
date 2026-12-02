@@ -16,7 +16,7 @@ if (!KIE_KEY) console.warn('Warning: KIE_API_KEY is not set. Generation will fai
 if (!PASSWORD) console.warn('Warning: APP_PASSWORD is not set. Anyone with the link can spend your credits.');
 
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.webp': 'image/webp', '.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
+const TYPES = { '.mov': 'video/quicktime', '.webp': 'image/webp', '.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 
 // ---- Storage: history, characters and logins shared by all your devices ----
 // On Railway, attach a Volume mounted at /data so this survives redeploys.
@@ -39,7 +39,7 @@ const sessions = new Set(db.sessions);
 const newId = () => crypto.randomBytes(12).toString('hex');
 const pub = r => ({ ...r, url: '/files/' + r.file });
 const localFile = u => {
-  const m = /^\/files\/([a-f0-9]+\.(jpg|png|webp|mp4))$/.exec(u || '');
+  const m = /^\/files\/([a-f0-9]+\.(jpg|png|webp|mp4|mov))$/.exec(u || '');
   return m && fs.existsSync(path.join(FILES, m[1])) ? path.join(FILES, m[1]) : null;
 };
 
@@ -47,7 +47,7 @@ const localFile = u => {
 const FILE_HOSTS = ['tempfile.aiquickdraw.com', 'tempfile.redpandaai.co'];
 async function keepFile(src, ext) {
   const u = new URL(src);
-  if (u.protocol !== 'https:' || !FILE_HOSTS.includes(u.hostname)) throw new Error('Not a generated file');
+  if (u.protocol !== 'https:' || !(FILE_HOSTS.includes(u.hostname) || /(^|\.)(aiquickdraw\.com|redpandaai\.co)$/.test(u.hostname))) throw new Error('Not a generated file');
   const r = await fetch(u.href);
   if (!r.ok) throw new Error('Could not fetch the generated file');
   const name = `${newId()}.${ext}`;
@@ -62,6 +62,16 @@ async function toKieUrl(u) {
   if (!file) return u;
   const c = kieUrlCache.get(file);
   if (c && Date.now() - c.at < 86400000) return c.url;
+  if (/\.(mp4|mov)$/.test(file)) { // videos: multipart upload
+    const fd = new FormData();
+    fd.append('file', new Blob([fs.readFileSync(file)], { type: file.endsWith('.mov') ? 'video/quicktime' : 'video/mp4' }), path.basename(file));
+    fd.append('uploadPath', 'ugc-studio'); fd.append('fileName', path.basename(file));
+    const r = await fetch(`${UPLOAD}/api/file-stream-upload`, { method: 'POST', headers: { Authorization: `Bearer ${KIE_KEY}` }, body: fd });
+    const j = await r.json().catch(() => ({}));
+    if (!j.data?.downloadUrl) throw new Error(j.msg || 'Video upload to kie.ai failed');
+    kieUrlCache.set(file, { url: j.data.downloadUrl, at: Date.now() });
+    return j.data.downloadUrl;
+  }
   const d = await kie(`${UPLOAD}/api/file-base64-upload`, {
     method: 'POST',
     body: JSON.stringify({ base64Data: `data:image/${{ '.png': 'png', '.webp': 'webp' }[path.extname(file)] || 'jpeg'};base64,` + fs.readFileSync(file).toString('base64'), uploadPath: 'ugc-studio', fileName: path.basename(file) }),
@@ -197,6 +207,37 @@ const routes = {
   'POST /api/keep': async (req, res) => {
     const { src } = await readBody(req);
     send(res, 200, { url: '/files/' + await keepFile(src, 'jpg') });
+  },
+
+  // Upload a video to recreate (raw body, up to 100 MB)
+  'POST /api/upload-video': async (req, res) => {
+    const type = req.headers['content-type'] || '';
+    const ext = /quicktime/.test(type) ? 'mov' : /mp4/.test(type) ? 'mp4' : null;
+    if (!ext) return send(res, 400, { error: 'Please upload an MP4 or MOV video' });
+    const name = `${newId()}.${ext}`, dest = path.join(FILES, name);
+    let size = 0, tooBig = false;
+    await new Promise((resolve, reject) => {
+      const out = fs.createWriteStream(dest);
+      req.on('data', c => { size += c.length; if (size > 100 * 1024 * 1024) { tooBig = true; req.destroy(); out.destroy(); resolve(); } else out.write(c); });
+      req.on('end', () => out.end(resolve)); req.on('error', reject);
+    });
+    if (tooBig) { fs.rmSync(dest, { force: true }); return send(res, 400, { error: 'Video is too big (max 100 MB)' }); }
+    send(res, 200, { url: '/files/' + name, size });
+  },
+
+  // Recreate a video: your character copies its moves (Kling) or replaces its person (Wan)
+  'POST /api/motion': async (req, res) => {
+    const { video, image, prompt = '', engine = 'kling-2.6', quality = '720p' } = await readBody(req);
+    if (!localFile(video) || !image) return send(res, 400, { error: 'Missing video or photo' });
+    const [v, i] = await Promise.all([toKieUrl(video), toKieUrl(image)]);
+    let body;
+    if (engine === 'kling-2.6' || engine === 'kling-3.0') {
+      body = { model: `${engine}/motion-control`, input: { prompt: String(prompt).slice(0, 2500), input_urls: [i], video_urls: [v], mode: quality === '1080p' ? '1080p' : '720p', character_orientation: 'video' } };
+    } else if (engine === 'wan-replace') {
+      body = { model: 'wan/2-2-animate-replace', input: { video_url: v, image_url: i, resolution: ['480p', '580p', '720p'].includes(quality) ? quality : '480p' } };
+    } else return send(res, 400, { error: 'Unknown engine' });
+    const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify(body) });
+    send(res, 200, { taskId: d.taskId });
   },
 
   // Vision/text AI (Gemini via kie.ai). Returns parsed JSON.
