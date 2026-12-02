@@ -95,11 +95,6 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <textarea id="creator" rows="2">a glamorous woman in her mid 20s with long glossy dark brown hair with a middle part, sun-kissed tanned skin, full glam makeup with glossy nude lips and defined brows, small gold hoop earrings, thin gold rings and almond nails</textarea>
     <div class="chips" id="creatorChips"></div>
     </div>
-    <label for="face">Face</label>
-    <select id="face">
-      <option value="show">Showing: phone held to the side, smiling</option>
-      <option value="hide">Hidden behind the phone</option>
-    </select>
     <label for="setting">Which mirror?</label>
     <textarea id="setting" rows="2">a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting</textarea>
     <div class="chips" id="settingChips"></div>
@@ -210,14 +205,11 @@ chips('moveChips', PRESETS.move, 'move');
 function imagePrompt(nRefs, hasChar, o = {}) {
   const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
-  const show = $('face').value === 'show';
   return [
     'Candid mirror selfie photo, vertical 9:16, taken on an iPhone.',
     hasChar ? `A woman stands in front of ${setting}.` : `${cap($('creator').value.trim())} stands in front of ${setting}.`,
     hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical face and facial features, hair colour and style, skin tone, makeup style and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : '',
-    show
-      ? 'She holds her phone, in a phone case, up beside her face with one hand to photograph her reflection, so her face is fully visible. Confident, playful half-smile, lips slightly parted, eyes on the mirror.'
-      : 'She holds her phone, in a phone case, up in front of her face with one hand to photograph her reflection, so the phone covers most of her face.',
+    'She holds her phone, in a phone case, up in front of her face with one hand to photograph her reflection. The phone covers her face from eyebrows to chin: her eyes, nose and mouth are hidden behind the phone, only her hair, the top of her forehead and her ears show.',
     `She is wearing ${outfit}.`,
     nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? 'first ' + nRefs + ' reference photos' : hasChar ? 'first reference photo' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
     `Framing: ${$('framing').value}.`,
@@ -229,9 +221,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
 function videoPrompt(o = {}) {
   return [
     'Vertical phone video filmed in a mirror, like a real outfit try-on clip on TikTok.',
-    $('face').value === 'show'
-      ? 'The woman from the image films her reflection with her phone held up beside her face the whole time, her face fully visible, with a confident, playful expression: a small smile, a glance down at the outfit and back at the mirror. Her face, hair and makeup stay exactly the same as in the image.'
-      : 'The woman from the image films her reflection with her phone held up in front of her face the whole time, so her face stays mostly hidden behind the phone.',
+    'The woman from the image films her reflection with her phone held up in front of her face for the entire clip. The phone covers her face from eyebrows to chin in every frame: she never lowers or moves the phone away, so her eyes, nose and mouth are never visible.',
     `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
     'Smooth, natural, unhurried movements.',
     'Locked framing for the whole clip: she stays in the same spot, the camera does not zoom, push in or move closer, and the mirror edges stay in the same place in the frame. Only a tiny natural handheld shake.',
@@ -252,7 +242,7 @@ function update() {
   if (!edited.img) $('imgPrompt').value = imagePrompt(refs.length, !!charUrl);
   if (!edited.vid) $('vidPrompt').value = videoPrompt();
 }
-['outfit', 'creator', 'setting', 'framing', 'move', 'face'].forEach(id => $(id).addEventListener('input', update));
+['outfit', 'creator', 'setting', 'framing', 'move'].forEach(id => $(id).addEventListener('input', update));
 $('imgPrompt').addEventListener('input', () => edited.img = true);
 $('vidPrompt').addEventListener('input', () => edited.vid = true);
 $('reset').onclick = () => { edited = { img: false, vid: false }; update(); };
