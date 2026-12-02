@@ -205,16 +205,26 @@ const routes = {
     if (!prompt) return send(res, 400, { error: 'Missing prompt' });
     const images = await Promise.all(imageUrls.slice(0, 10).map(toKieUrl));
     const content = [{ type: 'text', text: prompt }, ...images.map(url => ({ type: 'image_url', image_url: { url } }))];
+    // kie.ai's AI models are sometimes briefly down, so try several, twice
+    const callers = [
+      async () => { // Gemini 4 Argon
+        const j = await (await fetch(`${KIE}/gemini-4-argon-openai/v1/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${KIE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content }], stream: false }) })).json();
+        return j.choices?.[0]?.message?.content || Promise.reject(new Error(j.msg || 'Gemini error'));
+      },
+      async () => { // GPT 6.1
+        const j = await (await fetch(`${KIE}/codex/v1/responses`, { method: 'POST', headers: { Authorization: `Bearer ${KIE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gpt-6-1-sol', stream: false, reasoning: { effort: 'low' }, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...images.map(u => ({ type: 'input_image', image_url: u }))] }] }) })).json();
+        const msg = (j.output || []).find(o => o.type === 'message');
+        return msg?.content?.[0]?.text || Promise.reject(new Error(j.msg || j.error?.message || 'GPT error'));
+      },
+      async () => { // Gemini 3 Pro
+        const j = await (await fetch(`${KIE}/gemini-3-pro/v1/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${KIE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content }], stream: false }) })).json();
+        return j.choices?.[0]?.message?.content || Promise.reject(new Error(j.msg || 'Gemini error'));
+      },
+    ];
     let lastErr;
-    for (const model of ['gemini-4-argon-openai', 'gemini-3-pro', 'gemini-4-argon-openai']) {
+    for (const call of [...callers, ...callers]) {
       try {
-        const r = await fetch(`${KIE}/${model}/v1/chat/completions`, {
-          method: 'POST', headers: { Authorization: `Bearer ${KIE_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: [{ role: 'user', content }], stream: false }),
-        });
-        const j = await r.json();
-        const text = j.choices?.[0]?.message?.content;
-        if (!text) throw new Error(j.msg || 'AI error');
+        const text = await call();
         const json = JSON.parse(text.replace(/^[^{[]*/, '').replace(/[^}\]]*$/, ''));
         return send(res, 200, { result: json });
       } catch (e) { lastErr = e; }

@@ -47,6 +47,10 @@ body.slides .vonly{display:none!important}body:not(.slides) .sonly{display:none!
 .fthumb{width:54px;height:72px;border-radius:8px;background:#e9e7e2;display:grid;place-items:center;overflow:hidden;flex:none;color:var(--mute);font-size:20px}.fthumb img{width:100%;height:100%;object-fit:cover}
 .finfo{display:flex;flex-direction:column;gap:2px;font-size:14px;padding-right:28px}.finfo span{color:var(--mute);font-size:13px}.finfo small{color:var(--mute);font-size:12px}
 .fhead{font-size:13px;font-weight:600;margin-top:6px}.fhead span{color:var(--mute);font-weight:400}.finfo a{font-size:12px;color:var(--acc);width:max-content}
+.prods{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:6px}
+.prod{flex:0 0 150px;scroll-snap-align:start;border:2px solid var(--line);border-radius:12px;background:#faf9f7;padding:0;font:inherit;text-align:left;cursor:pointer;overflow:hidden;color:var(--ink)}
+.prod.on{border-color:var(--acc)}.prod img{width:100%;height:150px;object-fit:cover;display:block;background:#fff}
+.prod b{display:block;font-size:13px;line-height:1.25;padding:6px 8px 2px}.prod span{display:block;font-size:12px;color:var(--mute);padding:0 8px 4px}.prod a{display:block;font-size:12px;color:var(--acc);padding:0 8px 8px}
 .fdel{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:#eee;cursor:pointer;font-size:16px}
 #fmtEdit{margin-top:12px}.srow{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:4px}.srow small{color:var(--mute)}.srow textarea,.srow input{font-size:14px}
 .show{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:14px;background:#faf9f7}
@@ -88,6 +92,8 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 <section>
   <div class="panel">
     <h2><b>1</b> Outfit</h2>
+    <label>Trending products <span class="hint" id="prodSrc">tap one to use it</span></label>
+    <div class="prods" id="prods"></div>
     <label for="outfit">Describe the outfit <span class="hint">colour, fabric, cut</span></label>
     <textarea id="outfit" rows="2">a hot pink ribbed long-sleeve zip-front crop top with matching high-waisted flared trousers and nude sandals</textarea>
     <label for="back">Back of the outfit <span class="hint">the AI can't see the back, so say what it looks like</span></label>
@@ -343,6 +349,35 @@ $('file').onchange = async () => {
   }
   renderThumbs(); update();
 };
+
+// ---- Trending products (from Social1, shipped with the app) ----
+fetch('products.json').then(r => r.json()).then(d => {
+  $('prodSrc').textContent = `${d.source}, checked ${d.checked} · tap one to use it`;
+  d.products.forEach(p => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'prod';
+    const img = document.createElement('img'); img.src = p.image; img.alt = ''; img.loading = 'lazy';
+    const n = document.createElement('b'); n.textContent = p.name;
+    const s = document.createElement('span'); s.textContent = `${p.sold.toLocaleString()} sold · ~${p.commission}% comm.`;
+    const a = document.createElement('a'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'TikTok Shop listing'; a.onclick = e => e.stopPropagation();
+    b.append(img, n, s, a);
+    b.title = `${p.title}\n${p.shop} · Social1 price £${p.price} · check price and commission in the affiliate app`;
+    b.onclick = async () => {
+      document.querySelectorAll('.prod').forEach(x => x.classList.toggle('on', x === b));
+      $('outfit').value = p.outfit;
+      if (p.back) $('back').value = p.back;
+      const ss = document.getElementById('ssProduct'); if (ss) ss.value = p.name;
+      refs = []; renderThumbs(); $('dropTxt').textContent = 'Adding the product photo…';
+      try {
+        const blob = await (await fetch(p.image)).blob();
+        const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+        refs.push({ url: (await api('/api/upload', { dataUrl, fileName: p.id + '.jpg' })).url, preview: dataUrl });
+      } catch (e) { toast('Could not add the product photo: ' + e.message); }
+      renderThumbs(); update();
+      toast(`Using ${p.name}. Add more photos of it (e.g. worn, or the back) for better accuracy.`);
+    };
+    $('prods').appendChild(b);
+  });
+}).catch(() => { $('prods').textContent = ''; });
 
 // ---- Cards ----
 function card(container, label) {

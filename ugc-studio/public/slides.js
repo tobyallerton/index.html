@@ -317,13 +317,13 @@ async function makeShows() {
         const r = (await U.api('/api/ai', { prompt: rewritePrompt(fmt, v, n, { name: $('ssProduct').value.trim(), outfit: p.outfit, back: p.back }) })).result;
         (r.slides || []).slice(0, s.slides.length).forEach((x, i) => { if (x.scene) s.slides[i].scene = x.scene; if (typeof x.text === 'string') s.slides[i].text = x.text; });
         s.caption = r.caption || ''; s.hashtags = r.hashtags || '';
-      } catch { ui.status('Could not rewrite the text, using the original wording'); }
+      } catch { s.rewriteFailed = true; }
       ui.card.querySelector('.cap').value = [s.caption, s.hashtags].filter(Boolean).join('\n\n');
       ui.cells.forEach((c, i) => { c.cell.querySelector('textarea').value = s.slides[i].text; c.sl = s.slides[i]; });
       ui.status('Making photos…');
       const results = await Promise.allSettled(ui.cells.map(c => makePhoto(s, c.sl, c.cell, c.draw)));
       const bad = results.filter(r => r.status === 'rejected').length;
-      ui.status(bad ? `${bad} photo${bad > 1 ? 's' : ''} failed: press Redo photo` : 'Ready');
+      ui.status((bad ? `${bad} photo${bad > 1 ? 's' : ''} failed: press Redo photo` : 'Ready') + (s.rewriteFailed ? ' · the AI could not reword the text, so it uses the original wording: edit it below' : ''));
       await saveShow(s);
     })();
   }
