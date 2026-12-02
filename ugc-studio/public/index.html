@@ -74,6 +74,8 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <h2><b>1</b> Outfit</h2>
     <label for="outfit">Describe the outfit <span class="hint">colour, fabric, cut</span></label>
     <textarea id="outfit" rows="2">a hot pink ribbed long-sleeve zip-front crop top with matching high-waisted flared trousers and nude sandals</textarea>
+    <label for="back">Back of the outfit <span class="hint">the AI can't see the back, so say what it looks like</span></label>
+    <input type="text" id="back" value="plain and closed, the same fabric and colour as the front, with no cut-outs or openings">
     <label>Clothing photos <span class="hint">up to 4: product shots, flat lays or worn</span></label>
     <div class="drop" id="drop" tabindex="0" role="button"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E"><div class="hint" id="dropTxt">Tap to add photos of the clothes. The AI copies these exactly.</div></div>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
@@ -212,6 +214,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     'She holds her phone, in a phone case, up in front of her face with one hand to photograph her reflection. The phone covers her face from eyebrows to chin: her eyes, nose and mouth are hidden behind the phone, only her hair, the top of her forehead and her ears show.',
     `She is wearing ${outfit}.`,
     nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? 'first ' + nRefs + ' reference photos' : hasChar ? 'first reference photo' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
     `Framing: ${$('framing').value}.`,
     'Relaxed natural stance, weight on one leg, free hand resting naturally.',
     'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, ordinary indoor lighting, mild phone-camera noise, slightly imperfect framing, faint smudges on the mirror.',
@@ -226,6 +229,8 @@ function videoPrompt(o = {}) {
     'Smooth, natural, unhurried movements.',
     'Locked framing for the whole clip: she stays in the same spot, the camera does not zoom, push in or move closer, and the mirror edges stay in the same place in the frame. Only a tiny natural handheld shake.',
     'The clothes keep exactly the same colour, fabric, fit and details throughout, with realistic fabric movement and creases as she moves.',
+    `Whenever the side or back of the outfit is visible, it is ${($('back').value.trim() || 'plain and closed, the same fabric and colour as the front, with no cut-outs or openings')}.`,
+    'Never invent new design details that are not visible in the image: no cut-outs, holes, slits, open backs, extra straps, lace-up details, bows, zips, logos or prints.',
     `Keep exactly the same framing as the image from start to finish: ${$('framing').value}.`,
     'Same mirror, room and lighting as the image for the whole clip.',
     'Audio: soft natural room ambience only, no speech and no music. No text or captions on screen.',
@@ -242,7 +247,7 @@ function update() {
   if (!edited.img) $('imgPrompt').value = imagePrompt(refs.length, !!charUrl);
   if (!edited.vid) $('vidPrompt').value = videoPrompt();
 }
-['outfit', 'creator', 'setting', 'framing', 'move'].forEach(id => $(id).addEventListener('input', update));
+['outfit', 'back', 'creator', 'setting', 'framing', 'move'].forEach(id => $(id).addEventListener('input', update));
 $('imgPrompt').addEventListener('input', () => edited.img = true);
 $('vidPrompt').addEventListener('input', () => edited.vid = true);
 $('reset').onclick = () => { edited = { img: false, vid: false }; update(); };
@@ -445,7 +450,7 @@ async function makeVideo(photo) {
 
 // ---- Batch ----
 const VCOST = { veo3_fast: 60, veo3_lite: 30, veo3: 250 };
-const bSel = { settings: new Set(['Store floor', 'Changing room', 'Bedroom', 'Apartment', 'Hallway']), moves: new Set(PRESETS.move.map(m => m[0])) };
+const bSel = { settings: new Set(['Store floor', 'Changing room', 'Bedroom', 'Apartment', 'Hallway']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
 function toggles(boxId, list, set) {
   list.forEach(([name]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (set.has(name) ? ' on' : ''); b.textContent = name;
