@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 
 const PORT = process.env.PORT || 3000;
 const KIE_KEY = process.env.KIE_API_KEY || '';
@@ -59,6 +60,7 @@ const routes = {
     res.setHeader('Set-Cookie', `ugc_session=${id}; HttpOnly; Path=/; SameSite=Strict; Max-Age=2592000${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`);
     send(res, 200, { ok: true });
   },
+  'GET /api/silent': async (req, res, url) => silentDownload(req, res, url),
   'GET /api/me': async (req, res) => send(res, 200, { authed: authed(req), needsPassword: !!PASSWORD }),
   'GET /api/credits': async (req, res) => send(res, 200, { credits: await kie(`${KIE}/api/v1/chat/credit`) }),
 
@@ -114,6 +116,24 @@ const routes = {
     send(res, 200, { state: 'pending' });
   },
 };
+
+// Download a generated video with the audio track removed (needs ffmpeg; falls back to the original file)
+const FILE_HOSTS = ['tempfile.aiquickdraw.com', 'tempfile.redpandaai.co'];
+function silentDownload(req, res, url) {
+  let src;
+  try { src = new URL(url.searchParams.get('url') || ''); } catch { return send(res, 400, { error: 'Bad url' }); }
+  if (src.protocol !== 'https:' || !FILE_HOSTS.includes(src.hostname)) return send(res, 400, { error: 'Not a generated file' });
+  const ff = spawn('ffmpeg', ['-v', 'error', '-i', src.href, '-an', '-c:v', 'copy', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', 'pipe:1']);
+  let started = false;
+  ff.on('error', () => { if (!started) { res.writeHead(302, { Location: src.href }); res.end(); } });
+  ff.stdout.once('data', () => {
+    started = true;
+    res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Disposition': `attachment; filename="ugc-${Date.now()}.mp4"` });
+  });
+  ff.stdout.on('data', d => res.write(d));
+  ff.on('close', code => { if (!started) { res.writeHead(302, { Location: src.href }); res.end(); } else res.end(); });
+  req.on('close', () => ff.kill('SIGKILL'));
+}
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

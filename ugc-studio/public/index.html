@@ -35,6 +35,8 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .drop{display:flex;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:10px;padding:10px;cursor:pointer}
 .drop img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs figure{margin:0;position:relative}.thumbs img{width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.thumbs button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--acc2);color:#fff;cursor:pointer;font-size:14px;line-height:1}
+.chip.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
 .wc{font-size:12px;color:var(--mute);text-align:right;margin-top:4px}.wc.bad{color:var(--acc)}
 details{margin-top:14px;font-size:14px}summary{cursor:pointer;font-weight:600}
 details textarea{font-size:13px;min-height:140px;margin-top:6px}
@@ -65,37 +67,38 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 <main>
 <section>
   <div class="panel">
-    <h2><b>1</b> Product</h2>
-    <label for="product">What is it? <span class="hint">short and visual</span></label>
-    <input type="text" id="product" value="pink satin heatless curling headband">
-    <label>Product photo <span class="hint">optional, keeps the product accurate</span></label>
-    <div class="drop" id="drop" tabindex="0" role="button"><img id="prodPrev" alt=""><div class="hint" id="dropTxt">Tap to add a clear photo of the product (white background is best)</div></div>
-    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <h2><b>1</b> Outfit</h2>
+    <label for="outfit">Describe the outfit <span class="hint">colour, fabric, cut</span></label>
+    <textarea id="outfit" rows="2">a hot pink ribbed long-sleeve zip-front crop top with matching high-waisted flared trousers and nude sandals</textarea>
+    <label>Clothing photos <span class="hint">up to 4: product shots, flat lays or worn</span></label>
+    <div class="drop" id="drop" tabindex="0" role="button"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E"><div class="hint" id="dropTxt">Tap to add photos of the clothes. The AI copies these exactly.</div></div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
   </div>
 
   <div class="panel">
-    <h2><b>2</b> Creator &amp; scene</h2>
-    <label for="creator">Who's filming?</label>
-    <textarea id="creator" rows="2">a woman in her mid 20s with messy brown hair in a loose bun, no makeup, oversized grey hoodie</textarea>
-    <div class="chips" data-for="creator" id="creatorChips"></div>
-    <label for="setting">Where?</label>
-    <textarea id="setting" rows="2">sitting cross-legged on an unmade bed with rumpled white sheets in a slightly cluttered bedroom, soft morning daylight from a window to the side</textarea>
-    <div class="chips" data-for="setting" id="settingChips"></div>
-    <label for="action">What are they doing with it?</label>
-    <input type="text" id="action" value="holds it up to the camera with one hand">
-    <div class="chips" data-for="action" id="actionChips"></div>
+    <h2><b>2</b> Model &amp; mirror</h2>
+    <label for="creator">Who's wearing it?</label>
+    <textarea id="creator" rows="2">a slim woman in her mid 20s with long straight dark hair and long pink acrylic nails</textarea>
+    <div class="chips" id="creatorChips"></div>
+    <label for="setting">Which mirror?</label>
+    <textarea id="setting" rows="2">a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting</textarea>
+    <div class="chips" id="settingChips"></div>
+    <label for="framing">Framing</label>
+    <select id="framing">
+      <option value="full body from head to feet, the whole outfit and shoes visible in the mirror">Full body (head to feet)</option>
+      <option value="from head to just below the knees">Knees up</option>
+      <option value="from head to hips, the top is the focus">Waist up (for tops)</option>
+    </select>
   </div>
 
   <div class="panel">
-    <h2><b>3</b> What they say</h2>
-    <label for="script">Script <span class="hint">one 8-second clip ≈ 15–22 words</span></label>
-    <textarea id="script">Okay so I slept in this last night and honestly… I didn't think it would work. But look at my hair.</textarea>
-    <div class="wc" id="wc"></div>
-    <div class="chips" id="hookChips"></div>
-    <div class="row" style="margin-top:6px">
-      <div><label for="accent">Accent</label><select id="accent"><option value="a relaxed British accent">British</option><option value="a relaxed American accent">American</option><option value="a relaxed Australian accent">Australian</option><option value="">Any</option></select></div>
-      <div><label for="model">Video quality</label><select id="model"><option value="veo3_fast">Fast (cheaper)</option><option value="veo3">Best quality</option><option value="veo3_lite">Lite (cheapest)</option></select></div>
-    </div>
+    <h2><b>3</b> Movement</h2>
+    <label for="move">What does she do in the 8 seconds?</label>
+    <textarea id="move" rows="2">slowly turns her body left, then right, to show the outfit from each side, then faces the mirror again with a relaxed pose</textarea>
+    <div class="chips" id="moveChips"></div>
+    <label for="model">Video quality</label>
+    <select id="model"><option value="veo3_fast">Fast (cheaper)</option><option value="veo3">Best quality</option><option value="veo3_lite">Lite (cheapest)</option></select>
     <details><summary>Edit the exact prompts</summary>
       <p class="hint">These fill in automatically. Edit them to override; press Reset to go back to the template.</p>
       <label for="imgPrompt">Photo prompt</label><textarea id="imgPrompt"></textarea>
@@ -107,18 +110,18 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 
 <section>
   <div class="panel">
-    <h2><b>4</b> Make creator photos</h2>
+    <h2><b>4</b> Make mirror photos</h2>
     <div class="row">
       <select id="count" aria-label="How many photos"><option value="1">1 photo</option><option value="2">2 photos</option><option value="3" selected>3 photos</option><option value="4">4 photos</option></select>
       <button class="btn dark" id="genImg">Make photos</button>
     </div>
-    <p class="tip">Pick the most real-looking one, then turn it into a talking video. Photos cost ≈18 credits each.</p>
-    <div class="grid" id="photos" style="margin-top:14px"><div class="empty">Your creator photos appear here.</div></div>
+    <p class="tip">Pick the one where the clothes look most accurate and the photo looks most real, then turn it into a video. Photos cost ≈18 credits each.</p>
+    <div class="grid" id="photos" style="margin-top:14px"><div class="empty">Your mirror photos appear here.</div></div>
   </div>
   <div class="panel">
     <h2><b>5</b> Videos</h2>
-    <div class="grid" id="videos"><div class="empty">Choose a photo above and press “Make video”. Videos take 1–4 minutes.</div></div>
-    <p class="tip">Files are stored on kie.ai temporarily, so download the ones you want to keep.</p>
+    <div class="grid" id="videos"><div class="empty">Choose a photo above and press “Make video”. Videos are 8 seconds, silent, and take 1–4 minutes.</div></div>
+    <p class="tip">Add your music in TikTok. Files are stored on kie.ai temporarily, so download the ones you want to keep.</p>
   </div>
 </section>
 </main>
@@ -129,84 +132,77 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 const $ = id => document.getElementById(id);
 const PRESETS = {
   creator: [
-    ['Mid-20s woman', 'a woman in her mid 20s with messy brown hair in a loose bun, no makeup, oversized grey hoodie'],
-    ['30s mum', 'a woman in her early 30s, hair up in a claw clip, light everyday makeup, plain white t-shirt'],
-    ['Early-20s girl', 'a woman in her early 20s with long straight dark hair, minimal makeup, cropped cardigan'],
-    ['20s guy', 'a man in his late 20s with short hair and light stubble, plain black t-shirt'],
-    ['40s woman', 'a woman in her mid 40s with a shoulder-length blonde bob, natural makeup, cosy knitted jumper'],
+    ['Slim, dark hair', 'a slim woman in her mid 20s with long straight dark hair and long pink acrylic nails'],
+    ['Fit, blonde', 'a fit, toned woman in her late 20s with blonde hair in a messy high ponytail and a few bracelets'],
+    ['Sleek bun', 'a slim woman in her early 20s with dark hair in a sleek low bun, gold hoops and almond nails'],
+    ['Curvy', 'a curvy woman in her late 20s with long wavy brown hair and nude nails'],
+    ['Midsize', 'a midsize woman in her early 30s with shoulder-length light brown hair'],
+    ['Petite', 'a petite woman in her early 20s with long light brown hair and a claw clip'],
   ],
   setting: [
-    ['Bedroom', 'sitting cross-legged on an unmade bed with rumpled white sheets in a slightly cluttered bedroom, soft morning daylight from a window to the side'],
-    ['Car', 'sitting in the driver seat of a parked car, daylight through the windscreen, seatbelt off, phone held at arm\'s length'],
-    ['Kitchen', 'standing at a kitchen counter with everyday clutter behind them (kettle, fruit bowl, mail), warm overhead light'],
-    ['Bathroom', 'standing in a small bathroom in front of the mirror, products on the sink, bright slightly harsh overhead light'],
-    ['Sofa (evening)', 'curled up on a sofa in a living room in the evening, lit by a warm table lamp, a blanket on their lap'],
+    ['Store floor', 'a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting'],
+    ['Changing room', 'the mirror inside a small shop changing room, curtain and wall hooks with hangers behind her, warm downlights'],
+    ['Home gym', 'a full-length mirror in a home gym with a dumbbell rack, a bench, rolled yoga mats on shelves and a round lit mirror on a pink wall'],
+    ['Public bathroom', 'the large mirror above the sinks in a public restroom, white tiled walls, paper towel dispenser, flat fluorescent ceiling light'],
+    ['Bedroom', 'a full-length mirror leaning against the wall in a lived-in bedroom, unmade bed and a chair with clothes behind her, daylight from a window'],
+    ['Hallway', 'a full-length mirror in a narrow hallway at home, coats on hooks and shoes on the floor, warm evening light'],
   ],
-  action: [
-    ['Holds it up', 'holds it up to the camera with one hand'],
-    ['Using it', 'is using it, showing it to the camera as they use it'],
-    ['Just unboxed', 'has just opened the parcel and holds it up next to the open box'],
-    ['Points at it', 'points at it on the surface in front of them'],
-  ],
-  hook: [
-    'Okay I need to talk about this {p} because I genuinely didn\'t expect it to work.',
-    'Stop scrolling if you\'ve been looking for a {p}, because this one is actually good.',
-    'I\'ve had this {p} for two weeks now and honestly… I\'m obsessed.',
-    'Everyone keeps asking what I use, so here it is. This {p}.',
-    'Not me buying this {p} off TikTok and it actually being worth it.',
+  move: [
+    ['Turn side to side', 'slowly turns her body left, then right, to show the outfit from each side, then faces the mirror again with a relaxed pose'],
+    ['Show the back', 'turns to the side and then partly away from the mirror, looking over her shoulder to show the back of the outfit, then turns back to face the mirror'],
+    ['Adjust & pose', 'shifts her weight from one leg to the other, adjusts and smooths the top with her free hand, then rests her hand on her hip'],
+    ['Hand on hip', 'moves between a few relaxed poses: hand on hip, hand in pocket, a slight twist at the waist, small hip sways'],
+    ['Step closer', 'takes a small step towards the mirror and back again, showing how the outfit moves and fits as she walks'],
   ],
 };
-const short = () => $('product').value.trim().split(/\s+/).slice(-2).join(' ') || 'thing';
 
-function chips(boxId, list, onPick) {
+function chips(boxId, list, target) {
   const box = $(boxId);
   list.forEach(([name, val]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name;
-    b.onclick = () => onPick(val); box.appendChild(b);
+    b.onclick = () => { $(target).value = val; update(); }; box.appendChild(b);
   });
 }
-['creator', 'setting', 'action'].forEach(k => chips(k + 'Chips', PRESETS[k], v => { $(k).value = v; update(); }));
-chips('hookChips', PRESETS.hook.map((h, i) => ['Hook ' + (i + 1), h]), v => { $('script').value = v.replace('{p}', short()); update(); });
+chips('creatorChips', PRESETS.creator, 'creator');
+chips('settingChips', PRESETS.setting, 'setting');
+chips('moveChips', PRESETS.move, 'move');
 
 // ---- Prompt templates (the "secret sauce") ----
-function imagePrompt(hasRef) {
-  const p = $('product').value.trim() || 'the product';
+function imagePrompt(nRefs) {
+  const outfit = $('outfit').value.trim() || 'the outfit';
   return [
-    'Candid smartphone selfie photo, vertical 9:16, taken with a front-facing phone camera at arm\'s length.',
-    `The person is ${$('creator').value.trim()}, ${$('setting').value.trim()}.`,
-    `They ${$('action').value.trim().replace(/\bit\b/, `the ${p}`)}.`,
-    hasRef ? `The ${p} must look exactly like the product in the reference photo: same shape, colours, packaging, label and proportions. Do not add or change any text on it.` : '',
-    'Mid-sentence, mouth slightly open, natural relaxed expression, looking into the lens.',
-    'Real skin texture with visible pores and slight redness, flyaway hairs, mild phone-camera noise, natural slightly uneven exposure, not retouched, not a studio shot.',
-    'Looks like a frame from a casual TikTok video filmed at home by a normal person, not an advert.',
+    'Candid mirror selfie photo, vertical 9:16, taken on an iPhone.',
+    `${cap($('creator').value.trim())} stands in front of ${$('setting').value.trim()}.`,
+    'She holds her phone, in a phone case, up in front of her face with one hand to photograph her reflection, so the phone covers most of her face.',
+    `She is wearing ${outfit}.`,
+    nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? nRefs + ' reference photos' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in the reference.` : '',
+    `Framing: ${$('framing').value}.`,
+    'Relaxed natural stance, weight on one leg, free hand resting naturally.',
+    'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, ordinary indoor lighting, mild phone-camera noise, slightly imperfect framing, faint smudges on the mirror.',
     'No text, no captions, no logos, no watermark.',
   ].filter(Boolean).join(' ');
 }
 function videoPrompt() {
-  const p = $('product').value.trim() || 'the product';
-  const acc = $('accent').value;
   return [
-    'Handheld front-facing phone selfie video, vertical.',
-    `The person in the image talks casually to camera like they are FaceTiming a friend, showing the ${p}.`,
-    'Slight natural hand wobble, small head movements, they glance at the product and back at the lens.',
-    `Keep the ${p} looking exactly as it does in the image.`,
-    `They say${acc ? ', in ' + acc : ''}: "${$('script').value.trim()}"`,
-    'Natural pauses and conversational pace, lip movements matched to speech.',
-    'Natural room sound only, no music, no subtitles, no text on screen.',
-    'Same person, room and lighting as the image.',
+    'Vertical phone video filmed in a mirror, like a real outfit try-on clip on TikTok.',
+    'The woman from the image films her reflection with her phone held up in front of her face the whole time, so her face stays mostly hidden behind the phone.',
+    `Over 8 seconds she ${$('move').value.trim()}.`,
+    'Smooth, natural, unhurried movements. The view moves very slightly with her hand, as it is filmed on her phone.',
+    'The clothes keep exactly the same colour, fabric, fit and details throughout, with realistic fabric movement and creases as she moves.',
+    `Keep the same framing: ${$('framing').value}.`,
+    'Same mirror, room and lighting as the image for the whole clip.',
+    'Silent: nobody speaks, no talking, no music. No text or captions on screen.',
   ].join(' ');
 }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 let edited = { img: false, vid: false };
-let productUrl = '';
+let refs = []; // {url, preview}
 function update() {
-  if (!edited.img) $('imgPrompt').value = imagePrompt(!!productUrl);
+  if (!edited.img) $('imgPrompt').value = imagePrompt(refs.length);
   if (!edited.vid) $('vidPrompt').value = videoPrompt();
-  const n = $('script').value.trim().split(/\s+/).filter(Boolean).length;
-  $('wc').textContent = `${n} words` + (n > 24 ? ': too long for one 8-second clip, it may get cut off' : '');
-  $('wc').className = 'wc' + (n > 24 ? ' bad' : '');
 }
-['product', 'creator', 'setting', 'action', 'script', 'accent'].forEach(id => $(id).addEventListener('input', update));
+['outfit', 'creator', 'setting', 'framing', 'move'].forEach(id => $(id).addEventListener('input', update));
 $('imgPrompt').addEventListener('input', () => edited.img = true);
 $('vidPrompt').addEventListener('input', () => edited.vid = true);
 $('reset').onclick = () => { edited = { img: false, vid: false }; update(); };
@@ -231,16 +227,29 @@ async function poll(kind, id, every = 6000) {
 }
 async function credits() { try { $('credits').textContent = `kie.ai credits: ${Math.round((await api('/api/credits')).credits).toLocaleString()}`; } catch {} }
 
-// ---- Product upload ----
+// ---- Clothing photo uploads ----
+function renderThumbs() {
+  const box = $('thumbs'); box.innerHTML = '';
+  refs.forEach((r, i) => {
+    const f = document.createElement('figure'); const img = document.createElement('img'); img.src = r.preview; img.alt = 'Clothing photo ' + (i + 1);
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove photo');
+    x.onclick = () => { refs.splice(i, 1); renderThumbs(); update(); };
+    f.append(img, x); box.appendChild(f);
+  });
+  $('dropTxt').textContent = refs.length ? `${refs.length} of 4 photos added. Tap to add more.` : 'Tap to add photos of the clothes. The AI copies these exactly.';
+}
 $('drop').onclick = () => $('file').click();
 $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
 $('file').onchange = async () => {
-  const f = $('file').files[0]; if (!f) return;
-  const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
-  $('prodPrev').src = dataUrl; $('dropTxt').textContent = 'Uploading…';
-  try { productUrl = (await api('/api/upload', { dataUrl, fileName: f.name })).url; $('dropTxt').textContent = 'Photo added. Tap to change.'; }
-  catch (e) { productUrl = ''; $('dropTxt').textContent = 'Upload failed: ' + e.message; }
-  update();
+  const files = [...$('file').files].slice(0, 4 - refs.length); $('file').value = '';
+  if (!files.length) return toast('Maximum 4 photos');
+  $('dropTxt').textContent = 'Uploading…';
+  for (const f of files) {
+    const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+    try { refs.push({ url: (await api('/api/upload', { dataUrl, fileName: f.name })).url, preview: dataUrl }); }
+    catch (e) { toast('Upload failed: ' + e.message); }
+  }
+  renderThumbs(); update();
 };
 
 // ---- Cards ----
@@ -255,20 +264,20 @@ function fail(el, msg) { el.querySelector('.media').innerHTML = ''; const p = do
 function link(url, text) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn ghost'; a.textContent = text; return a; }
 
 function showPhoto(el, url) {
-  const m = el.querySelector('.media'); m.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt = 'Creator photo'; m.appendChild(img);
+  const m = el.querySelector('.media'); m.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt = 'Mirror photo'; m.appendChild(img);
   const acts = el.querySelector('.acts'); acts.innerHTML = '';
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Make video'; b.onclick = () => makeVideo(url);
   acts.append(b, link(url, 'Open'));
 }
 function showVideo(el, url, photo) {
-  const m = el.querySelector('.media'); m.innerHTML = ''; const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.loop = true; m.appendChild(v);
+  const m = el.querySelector('.media'); m.innerHTML = ''; const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true; v.loop = true; v.muted = true; m.appendChild(v);
   const acts = el.querySelector('.acts'); acts.innerHTML = '';
   const again = document.createElement('button'); again.className = 'btn ghost'; again.textContent = 'Retry'; again.onclick = () => makeVideo(photo);
-  acts.append(link(url, 'Download'), again);
+  acts.append(link('/api/silent?url=' + encodeURIComponent(url), 'Download (no sound)'), again);
 }
 
 // ---- History (this browser only) ----
-const HKEY = 'ugc-history-v1';
+const HKEY = 'ugc-history-outfits-v1';
 const hist = (() => { try { return JSON.parse(localStorage.getItem(HKEY)) || { photos: [], videos: [] }; } catch { return { photos: [], videos: [] }; } })();
 function save() { try { hist.photos = hist.photos.slice(-40); hist.videos = hist.videos.slice(-40); localStorage.setItem(HKEY, JSON.stringify(hist)); } catch {} }
 hist.photos.forEach(u => showPhoto(card($('photos'), ''), u));
@@ -277,13 +286,13 @@ hist.videos.forEach(v => showVideo(card($('videos'), ''), v.url, v.photo));
 // ---- Generate ----
 $('genImg').onclick = async () => {
   const n = +$('count').value; const prompt = $('imgPrompt').value.trim();
-  if (!prompt) return toast('Add a product and creator first');
+  if (!prompt) return toast('Describe the outfit first');
   $('genImg').disabled = true; setTimeout(() => $('genImg').disabled = false, 3000);
   for (let i = 0; i < n; i++) {
     const el = card($('photos'), 'Making photo… ~30s');
     (async () => {
       try {
-        const { taskId } = await api('/api/image', { prompt, imageUrls: productUrl ? [productUrl] : [] });
+        const { taskId } = await api('/api/image', { prompt, imageUrls: refs.map(r => r.url) });
         const url = await poll('image', taskId, 4000);
         showPhoto(el, url); hist.photos.push(url); save(); credits();
       } catch (e) { fail(el, e.message); }
