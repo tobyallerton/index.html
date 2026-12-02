@@ -3,7 +3,9 @@
 (() => {
 const $ = id => document.getElementById(id);
 let U; // shared helpers from the main script (window.UGC)
-let formats = [], shows = [], selFmt = null, shots = [];
+let formats = [], shows = [], selFmt = null, shots = [], trending = [];
+fetch('trending.json').then(r => r.json()).then(d => { trending = d.formats || []; trendInfo = d; if (U) { if (!selFmt || selFmt.starter) selFmt = trending[0]; renderFormats(); renderEditor(); info2(); } }).catch(() => {});
+let trendInfo = {};
 
 const STARTER = {
   id: 'starter-outfit-check', name: 'Outfit check (starter)', aspect: '9:16', starter: true,
@@ -60,14 +62,18 @@ async function render(slide, aspect) {
     const col = slide.color || 'white';
     lines.forEach((ln, i) => {
       const y = y0 + i * lh;
-      if (slide.style === 'box') {
+      const fill = { white: '#fff', black: '#000', yellow: '#ffde00', pink: '#ffc4dd' }[col] || '#fff';
+      if (slide.style === 'bar') {
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, y - lh / 2, W, lh);
+        ctx.fillStyle = '#fff'; ctx.fillText(ln, W / 2, y + 1);
+      } else if (slide.style === 'box') {
         const w = ctx.measureText(ln).width + size * 0.7, h = lh + 2;
-        ctx.fillStyle = col === 'black' ? '#000' : col === 'yellow' ? '#ffde00' : '#fff';
+        ctx.fillStyle = fill;
         ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y - h / 2, w, h, size * 0.22); ctx.fill();
         ctx.fillStyle = col === 'black' ? '#fff' : '#000'; ctx.fillText(ln, W / 2, y + 1);
       } else {
         ctx.strokeStyle = 'rgba(0,0,0,.9)'; ctx.lineWidth = size * 0.16; ctx.strokeText(ln, W / 2, y);
-        ctx.fillStyle = col === 'yellow' ? '#ffde00' : col === 'black' ? '#000' : '#fff'; ctx.fillText(ln, W / 2, y);
+        ctx.fillStyle = fill; ctx.fillText(ln, W / 2, y);
       }
     });
   }
@@ -88,8 +94,8 @@ Return JSON only, no markdown:
    "shows_product": true or false,
    "text": "the exact on-image text overlay, empty string if none, use \\n for line breaks",
    "position": "top" | "middle" | "bottom",
-   "style": "classic" (plain text with an outline or shadow) | "box" (text on a solid background) | "none",
-   "color": for "box" style, the colour of the box behind the text; for "classic" style, the colour of the letters: "white" | "black" | "yellow"
+   "style": "classic" (plain text with an outline or shadow) | "box" (text on a rounded solid background) | "bar" (white text on a dark see-through band across the whole width, like Snapchat) | "none",
+   "color": for "box" style, the colour of the box behind the text; for "classic" style, the colour of the letters: "white" | "black" | "yellow" | "pink"
  }]}`;
 }
 function rewritePrompt(fmt, v, n, product) {
@@ -110,24 +116,29 @@ function slidePrompt(aspect, s, nClothes, hasChar) {
     s.has_person ? 'If she is taking a mirror selfie, her phone covers her face from eyebrows to chin.' : '',
     s.shows_product ? `The clothing is ${p.outfit}.${nClothes ? ` It must exactly match the clothing in the ${nClothes > 1 ? 'first ' + nClothes + ' reference photos' : hasChar && s.has_person ? 'first reference photo' : 'reference photo'}: same colours, fabric, cut, fit and details.` : ''} Do not add any design details that are not there: no extra cut-outs, slits, straps, bows, logos or prints.${p.back ? ' Where the back shows, it is ' + p.back + '.' : ''}` : '',
     'Natural light, real textures, mild phone-camera noise, nothing airbrushed.',
-    'Absolutely no text, captions, stickers, emojis, interface elements or watermarks anywhere in the image.',
+    'Absolutely no text, captions, stickers, emojis, interface elements or watermarks anywhere in the image, and no real brand logos or shop names (plain unbranded cups, bags and signs).',
   ].filter(Boolean).join(' ');
 }
 
 function renderFormats() {
   const box = $('fmtList'); box.innerHTML = '';
-  [STARTER, ...formats].forEach(f => {
+  const head = (t, sub) => { const h = document.createElement('div'); h.className = 'fhead'; h.textContent = t; if (sub) { const s = document.createElement('span'); s.textContent = ' · ' + sub; h.appendChild(s); } box.appendChild(h); };
+  let lastGroup = '';
+  [...trending, ...formats, STARTER].forEach(f => {
+    const g = f.trending ? 'Trending on Social1' : f.starter ? 'Starter' : 'Your formats';
+    if (g !== lastGroup) { head(g, f.trending ? `checked ${trendInfo.checked || ''}` : ''); lastGroup = g; }
     const el = document.createElement('div'); el.className = 'fmt' + (selFmt && selFmt.id === f.id ? ' on' : '');
     const thumb = document.createElement('div'); thumb.className = 'fthumb';
-    if (f.shots && f.shots[0]) { const i = document.createElement('img'); i.src = f.shots[0]; i.alt = ''; thumb.appendChild(i); } else thumb.textContent = '✦';
+    if (f.shots && f.shots[0]) { const i = document.createElement('img'); i.src = f.shots[0]; i.alt = ''; thumb.appendChild(i); } else thumb.textContent = f.trending ? '🔥' : '✦';
     const info = document.createElement('div'); info.className = 'finfo';
     const t = document.createElement('b'); t.textContent = f.name || 'Untitled format';
-    const m = document.createElement('span'); m.textContent = `${f.slides.length} slides · ${f.aspect}`;
+    const m = document.createElement('span'); m.textContent = f.stats ? `${f.slides.length} slides · ${f.stats}` : `${f.slides.length} slides · ${f.aspect}`;
     const hk = document.createElement('small'); hk.textContent = f.hook_angle || '';
     info.append(t, m, hk);
+    if (f.link) { const a = document.createElement('a'); a.href = f.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'See the original'; a.onclick = e => e.stopPropagation(); info.appendChild(a); }
     el.append(thumb, info);
     el.onclick = () => { selFmt = f; renderFormats(); renderEditor(); info2(); };
-    if (!f.starter) {
+    if (!f.starter && !f.trending) {
       const x = document.createElement('button'); x.type = 'button'; x.className = 'fdel'; x.textContent = '×'; x.title = 'Delete format';
       x.onclick = async e => {
         e.stopPropagation(); if (!confirm('Delete this format?')) return;
@@ -153,7 +164,7 @@ function renderEditor() {
     const tx = document.createElement('input'); tx.type = 'text'; tx.value = s.text; tx.setAttribute('aria-label', 'Text');
     const l1 = document.createElement('small'); l1.textContent = 'Photo';
     const l2 = document.createElement('small'); l2.textContent = 'Text on slide';
-    const save = () => { s.scene = sc.value; s.text = tx.value; if (!selFmt.starter) U.api('/api/formats', { format: selFmt }).catch(() => {}); };
+    const save = () => { s.scene = sc.value; s.text = tx.value; if (!selFmt.starter && !selFmt.trending) U.api('/api/formats', { format: selFmt }).catch(() => {}); };
     sc.onchange = save; tx.onchange = save;
     d.append(h, l1, sc, l2, tx); box.appendChild(d);
   });
@@ -197,7 +208,7 @@ async function readFormat() {
       slides: r.slides.map(s => ({
         role: s.role || 'other', scene: s.scene || '', has_person: !!s.has_person, shows_product: s.shows_product !== false,
         text: s.text || '', position: ['top', 'middle', 'bottom'].includes(s.position) ? s.position : 'top',
-        style: ['classic', 'box', 'none'].includes(s.style) ? s.style : 'classic', color: ['white', 'black', 'yellow'].includes(s.color) ? s.color : 'white',
+        style: ['classic', 'box', 'bar', 'none'].includes(s.style) ? s.style : 'classic', color: ['white', 'black', 'yellow', 'pink'].includes(s.color) ? s.color : 'white',
       })),
     };
     const saved = await U.api('/api/formats', { format: fmt });
@@ -253,9 +264,9 @@ function showCard(s, prepend) {
     const pos = document.createElement('select'); pos.setAttribute('aria-label', 'Text position');
     ['top', 'middle', 'bottom'].forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; pos.appendChild(o); }); pos.value = sl.position || 'top';
     const sty = document.createElement('select'); sty.setAttribute('aria-label', 'Text style');
-    [['classic', 'outline'], ['box', 'box'], ['none', 'no text']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; sty.appendChild(o); }); sty.value = sl.style || 'classic';
+    [['classic', 'outline'], ['box', 'box'], ['bar', 'bar'], ['none', 'no text']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; sty.appendChild(o); }); sty.value = sl.style || 'classic';
     const col = document.createElement('select'); col.setAttribute('aria-label', 'Text colour');
-    [['white', 'white'], ['black', 'black'], ['yellow', 'yellow']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; col.appendChild(o); }); col.value = sl.color || 'white';
+    [['white', 'white'], ['black', 'black'], ['yellow', 'yellow'], ['pink', 'pink']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; col.appendChild(o); }); col.value = sl.color || 'white';
     const redo = document.createElement('button'); redo.type = 'button'; redo.className = 'btn ghost'; redo.textContent = 'Redo photo';
     row.append(pos, sty, col);
     const row2 = document.createElement('div'); row2.className = 'crow'; row2.append(redo);
@@ -322,7 +333,7 @@ async function loadSlides() {
   try {
     const d = await U.api('/api/slides');
     formats = d.formats || []; shows = d.slideshows || [];
-    if (!selFmt || selFmt.starter) selFmt = formats[formats.length - 1] || STARTER;
+    if (!selFmt || selFmt.starter) selFmt = trending[0] || formats[formats.length - 1] || STARTER;
     renderFormats(); renderEditor(); info2();
     $('shows').innerHTML = shows.length ? '' : '<div class="empty">Your slideshows appear here.</div>';
     shows.forEach(s => { const ui = showCard(s, true); ui.status(new Date(s.at).toLocaleDateString()); });

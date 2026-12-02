@@ -1,0 +1,99 @@
+{
+  "source": "Social1, UK, top-converting slideshows",
+  "checked": "2026-12-02",
+  "formats": [
+    {
+      "id": "s1-spotted-her-set",
+      "name": "Spotted her set",
+      "aspect": "9:16",
+      "trending": true,
+      "stats": "£25.9k GMV · 285k views · clothing",
+      "link": "https://www.tiktok.com/@ralph.tiktokshops/photo/7693987619595717910",
+      "hook_angle": "A candid 'I saw a stranger wearing this' moment makes viewers want the outfit, then the flat lay pays it off.",
+      "slides": [
+        {
+          "role": "hook",
+          "scene": "candid, slightly tilted phone photo taken from a seat at the back of a university lecture room or busy café: rows of people with laptops in the foreground, and further away a stylish young woman standing and wearing the outfit, seen full-body from a distance, unaware of the camera. Flat fluorescent ceiling light, a metal tumbler and notebook blurry in the near foreground, real Snapchat-photo quality",
+          "has_person": true,
+          "shows_product": true,
+          "text": "wait i need her set",
+          "position": "middle",
+          "style": "bar",
+          "color": "white"
+        },
+        {
+          "role": "reveal",
+          "scene": "top-down phone photo of the outfit laid out flat on rumpled white bed sheets, neatly arranged with the top above the bottoms, soft daylight, no person",
+          "has_person": false,
+          "shows_product": true,
+          "text": "AND FINALLY FOUND IT\nUR WELCOME 👇",
+          "position": "middle",
+          "style": "classic",
+          "color": "white"
+        }
+      ]
+    },
+    {
+      "id": "s1-budget-quote-selfie",
+      "name": "Budget quote selfie",
+      "aspect": "9:16",
+      "trending": true,
+      "stats": "£8.2k GMV · 1.3M views",
+      "link": "https://www.tiktok.com/@eves444x/photo/7710194389296975137",
+      "hook_angle": "A relatable quote about having a tiny budget, then a reveal that it was enough, so the price feels like a win.",
+      "slides": [
+        {
+          "role": "hook",
+          "scene": "close-up front-camera selfie of a young woman sitting in the passenger seat of a car, wearing a cosy oversized coat with the collar up, long wavy hair, playful pout, looking at the camera, soft grey daylight through the window, car seats visible behind her",
+          "has_person": true,
+          "shows_product": false,
+          "text": "“My budget is literally 20 quid”",
+          "position": "middle",
+          "style": "classic",
+          "color": "white"
+        },
+        {
+          "role": "reveal",
+          "scene": "full-body mirror selfie in a cosy bedroom with dried pampas grass and a lit candle on a shelf, she holds her phone in front of her face and wears the outfit, warm evening lamp light",
+          "has_person": true,
+          "shows_product": true,
+          "text": "a whole outfit for THAT price?! 🤩",
+          "position": "top",
+          "style": "classic",
+          "color": "white"
+        }
+      ]
+    },
+    {
+      "id": "s1-winning-gift-reaction",
+      "name": "Winning gift reaction",
+      "aspect": "9:16",
+      "trending": true,
+      "stats": "£33.5k GMV · 1.6M views (top post this week)",
+      "link": "https://www.tiktok.com/@maisystoness/photo/7710260803215183126",
+      "hook_angle": "A big, smug-but-cute claim about winning at gifting, said from a close-up face, then the gift is revealed.",
+      "slides": [
+        {
+          "role": "hook",
+          "scene": "very close front-camera selfie of a young woman with long straight hair, covering her mouth with one hand with manicured nails and a ring, eyes looking at the camera, plain light wall behind her, soft indoor light",
+          "has_person": true,
+          "shows_product": false,
+          "text": "Officially WINNING daughter of the year this Christmas 🙈",
+          "position": "middle",
+          "style": "classic",
+          "color": "pink"
+        },
+        {
+          "role": "reveal",
+          "scene": "the outfit neatly folded in an open gift box with tissue paper, on a fluffy cream rug, top-down phone photo, soft daylight, no person",
+          "has_person": false,
+          "shows_product": true,
+          "text": "Bcs who's mum wouldn't LOVE this?!? 💕",
+          "position": "middle",
+          "style": "classic",
+          "color": "pink"
+        }
+      ]
+    }
+  ]
+}
