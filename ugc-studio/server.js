@@ -16,7 +16,7 @@ if (!KIE_KEY) console.warn('Warning: KIE_API_KEY is not set. Generation will fai
 if (!PASSWORD) console.warn('Warning: APP_PASSWORD is not set. Anyone with the link can spend your credits.');
 
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
+const TYPES = { '.webp': 'image/webp', '.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 
 // ---- Storage: history, characters and logins shared by all your devices ----
 // On Railway, attach a Volume mounted at /data so this survives redeploys.
@@ -24,7 +24,7 @@ const DATA_DIR = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : pat
 const FILES = path.join(DATA_DIR, 'files');
 fs.mkdirSync(FILES, { recursive: true });
 const DB_FILE = path.join(DATA_DIR, 'db.json');
-let db = { sessions: [], photos: [], videos: [], characters: [] };
+let db = { sessions: [], photos: [], videos: [], characters: [], formats: [], slideshows: [] };
 try { db = { ...db, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch {}
 console.log(`Storing data in ${DATA_DIR}${fs.existsSync('/data') ? '' : ' (no /data volume: history resets on redeploy)'}`);
 let saveTimer;
@@ -39,7 +39,7 @@ const sessions = new Set(db.sessions);
 const newId = () => crypto.randomBytes(12).toString('hex');
 const pub = r => ({ ...r, url: '/files/' + r.file });
 const localFile = u => {
-  const m = /^\/files\/([a-f0-9]+\.(jpg|mp4))$/.exec(u || '');
+  const m = /^\/files\/([a-f0-9]+\.(jpg|png|webp|mp4))$/.exec(u || '');
   return m && fs.existsSync(path.join(FILES, m[1])) ? path.join(FILES, m[1]) : null;
 };
 
@@ -64,7 +64,7 @@ async function toKieUrl(u) {
   if (c && Date.now() - c.at < 86400000) return c.url;
   const d = await kie(`${UPLOAD}/api/file-base64-upload`, {
     method: 'POST',
-    body: JSON.stringify({ base64Data: 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64'), uploadPath: 'ugc-studio', fileName: path.basename(file) }),
+    body: JSON.stringify({ base64Data: `data:image/${{ '.png': 'png', '.webp': 'webp' }[path.extname(file)] || 'jpeg'};base64,` + fs.readFileSync(file).toString('base64'), uploadPath: 'ugc-studio', fileName: path.basename(file) }),
   });
   kieUrlCache.set(file, { url: d.downloadUrl, at: Date.now() });
   return d.downloadUrl;
@@ -128,9 +128,9 @@ const routes = {
 
   // Creator photo: Nano Banana Pro
   'POST /api/image': async (req, res) => {
-    const { prompt, imageUrls = [] } = await readBody(req);
+    const { prompt, imageUrls = [], aspect } = await readBody(req);
     if (!prompt) return send(res, 400, { error: 'Missing prompt' });
-    const input = { prompt, aspect_ratio: '9:16', resolution: '1K', output_format: 'jpg' };
+    const input = { prompt, aspect_ratio: aspect === '3:4' ? '3:4' : '9:16', resolution: '1K', output_format: 'jpg' };
     if (imageUrls.length) input.image_input = await Promise.all(imageUrls.slice(0, 8).map(toKieUrl));
     const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify({ model: 'nano-banana-pro', input }) });
     send(res, 200, { taskId: d.taskId });
@@ -182,6 +182,69 @@ const routes = {
     const { id } = await readBody(req);
     db.characters = db.characters.filter(c => c.id !== id); saveDb();
     send(res, 200, { characters: db.characters.map(pub) });
+  },
+
+  // Store an uploaded image (e.g. screenshots of a trending slideshow) and return its /files URL
+  'POST /api/files': async (req, res) => {
+    const { dataUrl } = await readBody(req);
+    const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/.exec(dataUrl || '');
+    if (!m) return send(res, 400, { error: 'Please upload a PNG, JPG or WEBP image' });
+    const name = `${newId()}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+    fs.writeFileSync(path.join(FILES, name), Buffer.from(m[2], 'base64'));
+    send(res, 200, { url: '/files/' + name });
+  },
+  // Copy a generated image into storage without adding it to the photo history
+  'POST /api/keep': async (req, res) => {
+    const { src } = await readBody(req);
+    send(res, 200, { url: '/files/' + await keepFile(src, 'jpg') });
+  },
+
+  // Vision/text AI (Gemini via kie.ai). Returns parsed JSON.
+  'POST /api/ai': async (req, res) => {
+    const { prompt, imageUrls = [] } = await readBody(req);
+    if (!prompt) return send(res, 400, { error: 'Missing prompt' });
+    const images = await Promise.all(imageUrls.slice(0, 10).map(toKieUrl));
+    const content = [{ type: 'text', text: prompt }, ...images.map(url => ({ type: 'image_url', image_url: { url } }))];
+    let lastErr;
+    for (const model of ['gemini-4-argon-openai', 'gemini-3-pro', 'gemini-4-argon-openai']) {
+      try {
+        const r = await fetch(`${KIE}/${model}/v1/chat/completions`, {
+          method: 'POST', headers: { Authorization: `Bearer ${KIE_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: [{ role: 'user', content }], stream: false }),
+        });
+        const j = await r.json();
+        const text = j.choices?.[0]?.message?.content;
+        if (!text) throw new Error(j.msg || 'AI error');
+        const json = JSON.parse(text.replace(/^[^{[]*/, '').replace(/[^}\]]*$/, ''));
+        return send(res, 200, { result: json });
+      } catch (e) { lastErr = e; }
+    }
+    send(res, 502, { error: 'The AI could not read this right now (' + (lastErr?.message || 'unknown') + '). Try again.' });
+  },
+
+  // Slideshow formats and finished slideshows
+  'GET /api/slides': async (req, res) => send(res, 200, { formats: db.formats, slideshows: db.slideshows }),
+  'POST /api/formats': async (req, res) => {
+    const { format } = await readBody(req);
+    if (!format || !Array.isArray(format.slides)) return send(res, 400, { error: 'Bad format' });
+    const i = db.formats.findIndex(f => f.id === format.id);
+    const rec = { ...format, id: format.id || newId(), at: format.at || Date.now() };
+    if (i >= 0) db.formats[i] = rec; else db.formats.push(rec);
+    saveDb(); send(res, 200, rec);
+  },
+  'POST /api/formats/delete': async (req, res) => {
+    const { id } = await readBody(req); db.formats = db.formats.filter(f => f.id !== id); saveDb(); send(res, 200, { ok: true });
+  },
+  'POST /api/slideshows': async (req, res) => {
+    const { slideshow } = await readBody(req);
+    if (!slideshow || !Array.isArray(slideshow.slides)) return send(res, 400, { error: 'Bad slideshow' });
+    const i = db.slideshows.findIndex(f => f.id === slideshow.id);
+    const rec = { ...slideshow, id: slideshow.id || newId(), at: slideshow.at || Date.now() };
+    if (i >= 0) db.slideshows[i] = rec; else db.slideshows.push(rec);
+    saveDb(); send(res, 200, rec);
+  },
+  'POST /api/slideshows/delete': async (req, res) => {
+    const { id } = await readBody(req); db.slideshows = db.slideshows.filter(f => f.id !== id); saveDb(); send(res, 200, { ok: true });
   },
 
   // Unified status: { state: 'pending'|'done'|'failed', urls, error }
