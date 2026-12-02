@@ -119,12 +119,12 @@ async function makeVideo() {
     : mode() === 'copy'
     ? `A woman ${p.kind === 'clothing' ? 'wearing ' + p.outfit : 'showing ' + p.outfit}, copying the movements and timing of the reference video naturally, like a real phone video. Keep her face, clothes and the product exactly as in the photo. She has exactly two arms and two hands at all times; no extra or duplicated limbs.`
     : '';
-  const el = U.card($('rcVideos'), 'Making video… this can take 3–10 min');
+  const el = U.card($('rcVideos'), 'Making video… usually 5–25 min (kie.ai sometimes queues), you can leave this page open');
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   $('rcGo').disabled = true; setTimeout(info, 4000);
   try {
     const { taskId } = await U.api('/api/motion', { video: vid.url, image, prompt, engine, quality });
-    const url = await U.poll('image', taskId, 10000);
+    const url = await U.poll('image', taskId, 20000); // up to ~50 min: some models queue for 20+ min
     const r = await U.keep('video', url, image);
     U.showVideo(el, r.url, image, r.id); U.credits();
   } catch (e) {
