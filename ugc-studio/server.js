@@ -235,6 +235,10 @@ const routes = {
       body = { model: `${engine}/motion-control`, input: { prompt: String(prompt).slice(0, 2500), input_urls: [i], video_urls: [v], mode: quality === '1080p' ? '1080p' : '720p', character_orientation: 'video' } };
     } else if (engine === 'wan-replace') {
       body = { model: 'wan/2-2-animate-replace', input: { video_url: v, image_url: i, resolution: ['480p', '580p', '720p'].includes(quality) ? quality : '480p' } };
+    } else if (engine === 'wan-edit') { // keep the video, swap the product (reference image)
+      body = { model: 'wan/2-7-videoedit', input: { video_url: v, reference_image: i, prompt: String(prompt).slice(0, 5000), resolution: quality === '1080p' ? '1080p' : '720p', duration: 0 } };
+    } else if (engine === 'happyhorse') { // same, for videos up to 60 s
+      body = { model: 'happyhorse/video-edit', input: { video_url: v, reference_image: [i], prompt: String(prompt).slice(0, 5000), resolution: quality === '1080p' ? '1080p' : '720p', audio_setting: 'origin' } };
     } else return send(res, 400, { error: 'Unknown engine' });
     const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify(body) });
     send(res, 200, { taskId: d.taskId });

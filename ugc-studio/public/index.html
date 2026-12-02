@@ -234,6 +234,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <h2><b>4</b> Recreate it</h2>
     <div class="modes">
       <label><input type="radio" name="rcMode" value="copy" checked><span><b>Your character copies the moves</b><span class="hint">A new starting photo with your character and product in the same shot, then animated with the video's exact moves. Best for remaking a video for your product.</span></span></label>
+      <label><input type="radio" name="rcMode" value="product"><span><b>Swap the product (no person needed)</b><span class="hint">Keeps the video exactly (hands, camera moves, timing, room) and replaces the product with yours, from your product photo. For product close-ups, unboxings and demos.</span></span></label>
       <label><input type="radio" name="rcMode" value="swap"><span><b>Swap the person only</b><span class="hint">Keeps the original video (room, items, moves) and replaces the person with your saved character. Cheaper, but the original product stays.</span></span></label>
     </div>
     <label for="rcQuality">Quality</label>
@@ -244,6 +245,10 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
       <label>Starting photo <span class="hint">uses the product and character on the left</span></label>
       <button class="btn dark" id="rcStartGo" type="button">Make starting photo (≈18 credits)</button>
       <div class="grid" id="rcStarts" style="margin-top:12px"></div>
+    </div>
+    <div id="rcExtraBox" hidden>
+      <label for="rcExtra">Anything else to change? <span class="hint">optional, e.g. “on a marble bathroom counter instead”</span></label>
+      <input type="text" id="rcExtra" placeholder="Leave empty to keep the scene as it is">
     </div>
     <p class="hint" id="rcSwapNote" hidden>Uses your saved character (left). Tip: a clear, front-facing photo of her works best.</p>
     <button class="btn" id="rcGo" type="button" style="margin-top:14px">Make video</button>

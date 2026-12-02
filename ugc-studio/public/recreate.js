@@ -8,9 +8,12 @@ let startPhoto = '';
 const RATES = {
   'kling-2.6|720p': 12.6, 'kling-2.6|1080p': 20.2, 'kling-3.0|720p': 22.7, 'kling-3.0|1080p': 30.2,
   'wan-replace|480p': 6, 'wan-replace|580p': 9.5, 'wan-replace|720p': 12.5,
+  'wan-edit|720p': 16, 'wan-edit|1080p': 24, 'happyhorse|720p': 56, 'happyhorse|1080p': 96, // happyhorse bills input + output seconds
 };
+const LIMITS = { 'wan-edit': [2, 10], happyhorse: [3, 60], 'wan-replace': [3, 30], 'kling-2.6': [3, 30], 'kling-3.0': [3, 30] };
 const QUALITIES = {
   copy: [['kling-2.6|720p', 'Kling 2.6 · 720p (cheapest)'], ['kling-2.6|1080p', 'Kling 2.6 · 1080p'], ['kling-3.0|720p', 'Kling 3.0 · 720p (best moves)'], ['kling-3.0|1080p', 'Kling 3.0 · 1080p']],
+  product: [['wan-edit|720p', 'Wan 2.7 · 720p (videos up to 10 s)'], ['wan-edit|1080p', 'Wan 2.7 · 1080p (up to 10 s)'], ['happyhorse|720p', 'HappyHorse · 720p (up to 60 s, pricier)'], ['happyhorse|1080p', 'HappyHorse · 1080p (up to 60 s)']],
   swap: [['wan-replace|480p', 'Wan · 480p (cheapest)'], ['wan-replace|580p', 'Wan · 580p'], ['wan-replace|720p', 'Wan · 720p']],
 };
 const mode = () => document.querySelector('input[name=rcMode]:checked').value;
@@ -20,19 +23,23 @@ function fillQualities() {
   QUALITIES[mode()].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; q.appendChild(o); });
   $('rcStartBox').hidden = mode() !== 'copy';
   $('rcSwapNote').hidden = mode() !== 'swap';
+  $('rcExtraBox').hidden = mode() !== 'product';
   info();
 }
 function info() {
-  const rate = RATES[$('rcQuality').value] || 12.6, secs = vid ? Math.min(30, vid.dur) : 8;
+  const eng = $('rcQuality').value.split('|')[0], [lo, hi] = LIMITS[eng] || [3, 30];
+  const rate = RATES[$('rcQuality').value] || 12.6, secs = vid ? Math.min(hi, vid.dur) : 8;
   const start = mode() === 'copy' ? 18 : 0;
   $('rcCost').textContent = `≈ ${Math.round(secs * rate + start)} credits${vid ? '' : ' for an 8-second video'} (${rate} per second${start ? ' + 18 for the starting photo' : ''})`;
   let warn = '';
-  if (vid && vid.dur < 3) warn = 'The video must be at least 3 seconds long.';
-  else if (vid && vid.dur > 30) warn = 'Only the first 30 seconds can be used: trim the video first for the best result.';
+  if (vid && vid.dur < lo) warn = `The video must be at least ${lo} seconds long for this option.`;
+  else if (vid && vid.dur > hi) warn = `This option takes videos up to ${hi} seconds: trim the video${eng === 'wan-edit' ? ', or choose HappyHorse (up to 60 s)' : ''}.`;
   else if (vid && mode() === 'swap' && vid.size > 10 * 1024 * 1024) warn = 'Swap mode only takes videos up to 10 MB: use “copies the moves”, or a smaller file.';
   if (mode() === 'swap' && !U.charUrl() && !startPhoto) warn += (warn ? ' ' : '') + 'Swap mode needs your character: pick a saved character on the left.';
+  if (mode() === 'product' && !U.refs().length) warn += (warn ? ' ' : '') + 'Add a product photo on the left (or tap a trending product) so the AI knows what to swap in.';
   $('rcWarn').textContent = warn;
-  $('rcGo').disabled = !vid || (mode() === 'copy' && !startPhoto) || (mode() === 'swap' && !U.charUrl() && !startPhoto);
+  const tooLong = vid && (vid.dur < lo || vid.dur > hi + 0.5) && mode() === 'product';
+  $('rcGo').disabled = !vid || tooLong || (mode() === 'copy' && !startPhoto) || (mode() === 'swap' && !U.charUrl() && !startPhoto) || (mode() === 'product' && !U.refs().length);
   $('rcGo').textContent = mode() === 'copy' && !startPhoto ? 'Make a starting photo first' : 'Make video';
 }
 
@@ -104,9 +111,12 @@ async function makeStart() {
 async function makeVideo() {
   if (!vid) return;
   const [engine, quality] = $('rcQuality').value.split('|');
-  const image = mode() === 'copy' ? startPhoto : (startPhoto || U.charUrl());
   const p = U.product();
-  const prompt = mode() === 'copy'
+  const image = mode() === 'copy' ? startPhoto : mode() === 'product' ? U.refs()[0] : (startPhoto || U.charUrl());
+  const extra = $('rcExtra').value.trim();
+  const prompt = mode() === 'product'
+    ? `Replace the main product shown in the video with the exact product in the reference image: ${p.outfit}. It must match the reference exactly: same shape, colours, materials, packaging, label and logo text, at a realistic size, held and moved in exactly the same way as the original product. Keep everything else the same: hands, people, movements, camera motion, timing, background and lighting.${extra ? ' Also: ' + extra + '.' : ''} Do not add any text, captions or watermarks.`
+    : mode() === 'copy'
     ? `A woman ${p.kind === 'clothing' ? 'wearing ' + p.outfit : 'showing ' + p.outfit}, copying the movements and timing of the reference video naturally, like a real phone video. Keep her face, clothes and the product exactly as in the photo.`
     : '';
   const el = U.card($('rcVideos'), 'Making video… this can take 3–10 min');
@@ -130,6 +140,8 @@ function init() {
   $('rcStartGo').onclick = makeStart;
   $('rcGo').onclick = makeVideo;
   document.addEventListener('ugc-loaded', info);
+  new MutationObserver(info).observe($('thumbs'), { childList: true }); // product photos added or removed
+  document.querySelector('.tabs [data-tab=recreate]').addEventListener('click', info);
   fillQualities();
 }
 if (window.UGC) init(); else document.addEventListener('ugc-ready', init, { once: true });
