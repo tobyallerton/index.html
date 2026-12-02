@@ -37,6 +37,9 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .drop img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs figure{margin:0;position:relative}.thumbs img{width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.thumbs button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--acc2);color:#fff;cursor:pointer;font-size:14px;line-height:1}
 .chars{display:flex;gap:8px;flex-wrap:wrap}.char{position:relative;width:76px;border:2px solid var(--line);border-radius:10px;background:#faf9f7;cursor:pointer;padding:0;font:inherit;font-size:12px;color:var(--ink);overflow:hidden}.char img{width:100%;height:96px;object-fit:cover;display:block}.char span{display:block;padding:3px 2px}.char.on{border-color:var(--acc)}.char .new{height:96px;display:grid;place-items:center;font-size:26px;color:var(--mute)}.char i{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-style:normal;font-size:13px;line-height:22px;text-align:center}
+.media{position:relative}.ov{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:8px;text-align:center}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 10px;font-size:14px}.bar .btn{width:auto}
+.cost{font-size:14px;margin-top:10px;font-weight:600}
 .chip.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
 .wc{font-size:12px;color:var(--mute);text-align:right;margin-top:4px}.wc.bad{color:var(--acc)}
 details{margin-top:14px;font-size:14px}summary{cursor:pointer;font-weight:600}
@@ -121,7 +124,23 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 
 <section>
   <div class="panel">
-    <h2><b>4</b> Make mirror photos</h2>
+    <h2><b>4</b> Batch: several videos of this product</h2>
+    <div class="row">
+      <select id="bCount" aria-label="How many videos"><option>3</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select>
+      <button class="btn" id="genBatch">Make batch</button>
+    </div>
+    <p class="cost" id="bCost"></p>
+    <p class="hint" id="bWarn"></p>
+    <label>Mix these mirrors <span class="hint">tap to turn on/off</span></label>
+    <div class="chips" id="bSettings"></div>
+    <label>Mix these movements</label>
+    <div class="chips" id="bMoves"></div>
+    <p class="tip">Each video gets a different mirror and movement, with the same outfit and character, so your posts don't look identical. The photo and video are made automatically.</p>
+    <div class="bar"><span id="bProgress"></span><button class="btn ghost" id="bDownload" type="button" hidden>Download all (no sound)</button></div>
+    <div class="grid" id="batch"></div>
+  </div>
+  <div class="panel">
+    <h2><b>5</b> Or make single mirror photos</h2>
     <div class="row">
       <select id="count" aria-label="How many photos"><option value="1">1 photo</option><option value="2">2 photos</option><option value="3" selected>3 photos</option><option value="4">4 photos</option></select>
       <button class="btn dark" id="genImg">Make photos</button>
@@ -130,7 +149,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <div class="grid" id="photos" style="margin-top:14px"><div class="empty">Your mirror photos appear here.</div></div>
   </div>
   <div class="panel">
-    <h2><b>5</b> Videos</h2>
+    <h2><b>6</b> Videos</h2>
     <div class="grid" id="videos"><div class="empty">Choose a photo above and press “Make video”. Videos are 8 seconds, silent, and take 1–4 minutes.</div></div>
     <p class="tip">Add your music in TikTok. Files are stored on kie.ai temporarily, so download the ones you want to keep.</p>
   </div>
@@ -182,12 +201,13 @@ chips('settingChips', PRESETS.setting, 'setting');
 chips('moveChips', PRESETS.move, 'move');
 
 // ---- Prompt templates (the "secret sauce") ----
-function imagePrompt(nRefs, hasChar) {
+function imagePrompt(nRefs, hasChar, o = {}) {
+  const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
   const show = $('face').value === 'show';
   return [
     'Candid mirror selfie photo, vertical 9:16, taken on an iPhone.',
-    hasChar ? `A woman stands in front of ${$('setting').value.trim()}.` : `${cap($('creator').value.trim())} stands in front of ${$('setting').value.trim()}.`,
+    hasChar ? `A woman stands in front of ${setting}.` : `${cap($('creator').value.trim())} stands in front of ${setting}.`,
     hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical face and facial features, hair colour and style, skin tone, makeup style and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : '',
     show
       ? 'She holds her phone, in a phone case, up beside her face with one hand to photograph her reflection, so her face is fully visible. Confident, playful half-smile, lips slightly parted, eyes on the mirror.'
@@ -200,13 +220,13 @@ function imagePrompt(nRefs, hasChar) {
     'No text, no captions, no logos, no watermark.',
   ].filter(Boolean).join(' ');
 }
-function videoPrompt() {
+function videoPrompt(o = {}) {
   return [
     'Vertical phone video filmed in a mirror, like a real outfit try-on clip on TikTok.',
     $('face').value === 'show'
       ? 'The woman from the image films her reflection with her phone held up beside her face the whole time, her face fully visible, with a confident, playful expression: a small smile, a glance down at the outfit and back at the mirror. Her face, hair and makeup stay exactly the same as in the image.'
       : 'The woman from the image films her reflection with her phone held up in front of her face the whole time, so her face stays mostly hidden behind the phone.',
-    `Over 8 seconds she ${$('move').value.trim()}.`,
+    `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
     'Smooth, natural, unhurried movements.',
     'Locked framing for the whole clip: she stays in the same spot, the camera does not zoom, push in or move closer, and the mirror edges stay in the same place in the frame. Only a tiny natural handheld shake.',
     'The clothes keep exactly the same colour, fabric, fit and details throughout, with realistic fabric movement and creases as she moves.',
@@ -221,6 +241,7 @@ let edited = { img: false, vid: false };
 let refs = []; // {url, preview}
 let charUrl = '';
 function update() {
+  if (typeof batchInfo === 'function') try { batchInfo(); } catch {}
   $('creatorBox').style.display = charUrl ? 'none' : '';
   if (!edited.img) $('imgPrompt').value = imagePrompt(refs.length, !!charUrl);
   if (!edited.vid) $('vidPrompt').value = videoPrompt();
@@ -349,23 +370,88 @@ $('genImg').onclick = async () => {
     })();
   }
 };
-async function makeVideo(photo) {
-  const el = card($('videos'), 'Making video… 1–4 min');
-  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  const prompt = $('vidPrompt').value.trim(), model = $('model').value;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+// Veo sometimes fails only on its sound step; one automatic retry usually fixes it
+async function runVideo(prompt, photo, model, onRetry) {
+  for (let attempt = 1; ; attempt++) {
     try {
       const { taskId } = await api('/api/video', { prompt, imageUrl: photo, model });
-      const url = await poll('video', taskId, 10000);
-      showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
-      return;
+      return await poll('video', taskId, 10000);
     } catch (e) {
-      // Veo sometimes fails only on its sound step; one automatic retry usually fixes it
-      if (attempt === 1 && /audio/i.test(e.message)) { el.querySelector('.media span').textContent = 'Sound step failed, retrying… 1–4 min'; continue; }
-      return fail(el, e.message);
+      if (attempt === 1 && /audio/i.test(e.message)) { onRetry && onRetry(); continue; }
+      throw e;
     }
   }
 }
+async function makeVideo(photo) {
+  const el = card($('videos'), 'Making video… 1–4 min');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  try {
+    const url = await runVideo($('vidPrompt').value.trim(), photo, $('model').value,
+      () => el.querySelector('.media span').textContent = 'Sound step failed, retrying… 1–4 min');
+    showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
+  } catch (e) { fail(el, e.message); }
+}
+
+// ---- Batch ----
+const VCOST = { veo3_fast: 60, veo3_lite: 30, veo3: 250 };
+const bSel = { settings: new Set(['Store floor', 'Changing room', 'Bedroom', 'Apartment', 'Hallway']), moves: new Set(PRESETS.move.map(m => m[0])) };
+function toggles(boxId, list, set) {
+  list.forEach(([name]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (set.has(name) ? ' on' : ''); b.textContent = name;
+    b.setAttribute('aria-pressed', set.has(name));
+    b.onclick = () => { set.has(name) ? set.delete(name) : set.add(name); b.classList.toggle('on'); b.setAttribute('aria-pressed', set.has(name)); batchInfo(); };
+    $(boxId).appendChild(b);
+  });
+}
+toggles('bSettings', PRESETS.setting, bSel.settings);
+toggles('bMoves', PRESETS.move, bSel.moves);
+function batchInfo() {
+  const n = +$('bCount').value, v = VCOST[$('model').value] || 60;
+  $('bCost').textContent = `≈ ${n * (18 + v)} credits for ${n} videos (${18 + v} each)`;
+  $('bWarn').textContent = charUrl ? '' : 'Tip: save a character first, otherwise each video will have a different woman.';
+}
+['bCount', 'model'].forEach(id => $(id).addEventListener('change', batchInfo));
+let batchDone = [];
+function batchProgress(total) {
+  $('bProgress').textContent = `${batchDone.length} of ${total} videos ready`;
+  $('bDownload').hidden = !batchDone.length;
+}
+$('bDownload').onclick = async () => {
+  for (const url of batchDone) {
+    const a = document.createElement('a'); a.href = '/api/silent?url=' + encodeURIComponent(url); a.download = '';
+    document.body.appendChild(a); a.click(); a.remove();
+    await new Promise(r => setTimeout(r, 1200));
+  }
+};
+$('genBatch').onclick = () => {
+  const S = PRESETS.setting.filter(s => bSel.settings.has(s[0])), M = PRESETS.move.filter(m => bSel.moves.has(m[0]));
+  if (!S.length || !M.length) return toast('Turn on at least one mirror and one movement');
+  if (!$('outfit').value.trim()) return toast('Describe the outfit first');
+  const n = +$('bCount').value, model = $('model').value;
+  const imageUrls = [...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])];
+  $('genBatch').disabled = true; setTimeout(() => $('genBatch').disabled = false, 5000);
+  batchDone = []; $('batch').innerHTML = ''; batchProgress(n);
+  for (let i = 0; i < n; i++) {
+    const setting = S[i % S.length], move = M[(i + Math.floor(i / S.length)) % M.length];
+    const el = card($('batch'), `${setting[0]} · ${move[0]}: making photo…`);
+    $('batch').appendChild(el); // keep batch in order
+    const label = t => { const s = el.querySelector('.ov') || el.querySelector('.media span'); if (s) s.textContent = t; };
+    (async () => {
+      try {
+        const { taskId } = await api('/api/image', { prompt: imagePrompt(refs.length, !!charUrl, { setting: setting[1] }), imageUrls });
+        const photo = await poll('image', taskId, 4000);
+        hist.photos.push(photo); save();
+        const m = el.querySelector('.media'); m.innerHTML = '';
+        const img = document.createElement('img'); img.src = photo; img.alt = 'Batch photo';
+        const ov = document.createElement('div'); ov.className = 'ov'; ov.textContent = `${setting[0]} · ${move[0]}: making video… 1–4 min`;
+        m.append(img, ov);
+        const url = await runVideo(videoPrompt({ move: move[1] }), photo, model, () => label('Sound step failed, retrying…'));
+        showVideo(el, url, photo); hist.videos.push({ url, photo }); save(); credits();
+        batchDone.push(url); batchProgress(n);
+      } catch (e) { fail(el, e.message); }
+    })();
+  }
+};
 
 // ---- Login ----
 function showLogin() { $('login').style.display = 'grid'; $('pw').focus(); }
