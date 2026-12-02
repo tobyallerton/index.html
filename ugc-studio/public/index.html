@@ -23,7 +23,7 @@ h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius
 label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 label:first-of-type{margin-top:0}
 .hint{font-size:13px;color:var(--mute);font-weight:400}
-input[type=text],input[type=password],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=text],input[type=password],input[type=search],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 textarea{resize:vertical;min-height:84px}
 input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -91,14 +91,20 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 <main>
 <section>
   <div class="panel">
-    <h2><b>1</b> Outfit</h2>
-    <label>Trending products <span class="hint" id="prodSrc">tap one to use it</span></label>
-    <div class="prods" id="prods"></div>
-    <label for="outfit">Describe the outfit <span class="hint">colour, fabric, cut</span></label>
+    <h2><b>1</b> Product</h2>
+    <label>Trending UK products <span class="hint" id="prodSrc">tap one to use it</span></label>
+    <input type="search" id="prodQ" placeholder="Search products" aria-label="Search products">
+    <div class="chips" id="prodCats"></div>
+    <div class="prods" id="prods" style="margin-top:10px"></div>
+    <label for="kind">What is it?</label>
+    <select id="kind"><option value="clothing">Clothing (worn)</option><option value="product">Other product (beauty, home, gifts, tech…)</option></select>
+    <label for="outfit"><span id="descLabel">Describe the outfit</span> <span class="hint" id="descHint">colour, fabric, cut</span></label>
     <textarea id="outfit" rows="2">a hot pink ribbed long-sleeve zip-front crop top with matching high-waisted flared trousers and nude sandals</textarea>
+    <div id="backBox">
     <label for="back">Back of the outfit <span class="hint">the AI can't see the back, so say what it looks like</span></label>
     <input type="text" id="back" value="plain and closed, the same fabric and colour as the front, with no cut-outs or openings">
-    <label>Clothing photos <span class="hint">up to 4: product shots, flat lays or worn</span></label>
+    </div>
+    <label><span id="photosLabel">Clothing photos</span> <span class="hint">up to 4: product shots, flat lays or worn</span></label>
     <div class="drop" id="drop" tabindex="0" role="button"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E"><div class="hint" id="dropTxt">Tap to add photos of the clothes. The AI copies these exactly.</div></div>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
     <div class="thumbs" id="thumbs"></div>
@@ -150,6 +156,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 </section>
 
 <section class="vonly">
+  <div class="panel" id="vidNote" hidden><p style="margin:0"><b>Videos are mirror try-ons, made for clothing.</b> For this product, use the <b>Slideshows</b> tab at the top.</p></div>
   <div class="panel">
     <h2><b>4</b> Batch: several videos of this product</h2>
     <div class="row">
@@ -334,7 +341,7 @@ function renderThumbs() {
     x.onclick = () => { refs.splice(i, 1); renderThumbs(); update(); };
     f.append(img, x); box.appendChild(f);
   });
-  $('dropTxt').textContent = refs.length ? `${refs.length} of 4 photos added. Tap to add more.` : 'Tap to add photos of the clothes. The AI copies these exactly.';
+  $('dropTxt').textContent = refs.length ? `${refs.length} of 4 photos added. Tap to add more.` : 'Tap to add photos of it. The AI copies these exactly.';
 }
 $('drop').onclick = () => $('file').click();
 $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
@@ -350,10 +357,26 @@ $('file').onchange = async () => {
   renderThumbs(); update();
 };
 
-// ---- Trending products (from Social1, shipped with the app) ----
-fetch('products.json').then(r => r.json()).then(d => {
-  $('prodSrc').textContent = `${d.source}, checked ${d.checked} · tap one to use it`;
-  d.products.forEach(p => {
+// ---- Product type ----
+function applyKind() {
+  const cl = $('kind').value === 'clothing';
+  $('descLabel').textContent = cl ? 'Describe the outfit' : 'Describe the product';
+  $('descHint').textContent = cl ? 'colour, fabric, cut' : 'shape, colours, packaging, label';
+  $('photosLabel').textContent = cl ? 'Clothing photos' : 'Product photos';
+  $('backBox').hidden = !cl;
+  $('vidNote').hidden = cl;
+  update();
+}
+$('kind').onchange = applyKind;
+
+// ---- Trending UK products (from Social1, shipped with the app) ----
+let PRODUCTS = [], prodCat = 'All';
+function renderProducts() {
+  const q = $('prodQ').value.trim().toLowerCase();
+  const box = $('prods'); box.innerHTML = '';
+  const list = PRODUCTS.filter(p => (prodCat === 'All' || p.category === prodCat) && (!q || (p.name + ' ' + p.title + ' ' + p.shop).toLowerCase().includes(q)));
+  if (!list.length) { box.textContent = 'No products match.'; return; }
+  list.forEach(p => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'prod';
     const img = document.createElement('img'); img.src = p.image; img.alt = ''; img.loading = 'lazy';
     const n = document.createElement('b'); n.textContent = p.name;
@@ -363,9 +386,11 @@ fetch('products.json').then(r => r.json()).then(d => {
     b.title = `${p.title}\n${p.shop} · Social1 price £${p.price} · check price and commission in the affiliate app`;
     b.onclick = async () => {
       document.querySelectorAll('.prod').forEach(x => x.classList.toggle('on', x === b));
+      $('kind').value = p.kind === 'clothing' ? 'clothing' : 'product';
       $('outfit').value = p.outfit;
-      if (p.back) $('back').value = p.back;
+      $('back').value = p.back || 'plain and closed, the same fabric and colour as the front, with no cut-outs or openings';
       const ss = document.getElementById('ssProduct'); if (ss) ss.value = p.name;
+      applyKind();
       refs = []; renderThumbs(); $('dropTxt').textContent = 'Adding the product photo…';
       try {
         const blob = await (await fetch(p.image)).blob();
@@ -373,11 +398,23 @@ fetch('products.json').then(r => r.json()).then(d => {
         refs.push({ url: (await api('/api/upload', { dataUrl, fileName: p.id + '.jpg' })).url, preview: dataUrl });
       } catch (e) { toast('Could not add the product photo: ' + e.message); }
       renderThumbs(); update();
-      toast(`Using ${p.name}. Add more photos of it (e.g. worn, or the back) for better accuracy.`);
+      toast(`Using ${p.name}. Add more photos of it for better accuracy.`);
     };
-    $('prods').appendChild(b);
+    box.appendChild(b);
   });
+}
+fetch('products.json').then(r => r.json()).then(d => {
+  PRODUCTS = d.products;
+  $('prodSrc').textContent = `${d.source}, checked ${d.checked} · tap one to use it`;
+  const cats = ['All', ...[...new Set(PRODUCTS.map(p => p.category))].sort()];
+  cats.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (c === prodCat ? ' on' : ''); b.textContent = c;
+    b.onclick = () => { prodCat = c; document.querySelectorAll('#prodCats .chip').forEach(x => x.classList.toggle('on', x === b)); renderProducts(); };
+    $('prodCats').appendChild(b);
+  });
+  renderProducts();
 }).catch(() => { $('prods').textContent = ''; });
+$('prodQ').addEventListener('input', renderProducts);
 
 // ---- Cards ----
 function card(container, label) {
@@ -611,7 +648,7 @@ window.UGC = {
   api, poll, toast, credits,
   refs: () => refs.map(r => r.url),
   charUrl: () => charUrl,
-  product: () => ({ outfit: $('outfit').value.trim(), back: $('back').value.trim(), creator: $('creator').value.trim() }),
+  product: () => ({ kind: $('kind').value, outfit: $('outfit').value.trim(), back: $('kind').value === 'clothing' ? $('back').value.trim() : '', creator: $('creator').value.trim() }),
 };
 document.dispatchEvent(new Event('ugc-ready'));
 

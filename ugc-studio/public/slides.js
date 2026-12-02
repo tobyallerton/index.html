@@ -101,8 +101,9 @@ Return JSON only, no markdown:
 function rewritePrompt(fmt, v, n, product) {
   return `Recreate this proven TikTok photo slideshow format for a new product. Keep it almost the same: the same number of slides, the same job for each slide, the same kind of photo, and nearly the same words, lightly reworded so it reads as a different post and fits the new product. Don't invent a new angle or add slides.
 New product: ${product.name ? product.name + ': ' : ''}${product.outfit}.${product.back ? ' The back of it is ' + product.back + '.' : ''}
+Product type: ${product.kind === 'clothing' ? 'clothing that is worn' : 'not clothing: it is held, used, unboxed or displayed, never worn'}. Adapt every scene so it makes sense for this kind of product (for example a skincare set is held up or shown on a dressing table, a gadget is used in the home), but keep each slide's job and mood.
 Rules: UK English, casual TikTok voice, short punchy lines like the original. No exact prices (say things like "so cheap rn" instead). No fake urgency, invented reviews, or claims about results. No brand names. The last slide's text must end with a soft call to action to the TikTok Shop basket (e.g. "it's in the basket ⬇️"), worded naturally. Use at most one emoji per slide.
-This is version ${v + 1} of ${n}: make the wording and the scenes (room, props, pose, camera angle) a little different from the other versions while keeping the same format. In each scene, describe the clothing as the new product.
+This is version ${v + 1} of ${n}: make the wording and the scenes (room, props, pose, camera angle) a little different from the other versions while keeping the same format. In each scene, describe the product as the new product.
 Original format: ${JSON.stringify({ hook_angle: fmt.hook_angle, slides: fmt.slides.map(s => ({ role: s.role, scene: s.scene, has_person: s.has_person, shows_product: s.shows_product, text: s.text })) })}
 Return JSON only, no markdown: {"slides": [{"scene": "...", "text": "..."}], "caption": "TikTok caption, 1-2 short casual lines", "hashtags": "5 or 6 relevant hashtags"}`;
 }
@@ -114,7 +115,8 @@ function slidePrompt(aspect, s, nClothes, hasChar) {
     s.has_person && hasChar ? `The woman must be exactly the same woman as in the ${nClothes ? 'last reference photo' : 'reference photo'}: identical face, hair, skin tone and body shape. Copy only her, not her clothes, pose or background.` : '',
     s.has_person && !hasChar ? `The woman is ${p.creator}.` : '',
     s.has_person ? 'If she is taking a mirror selfie, her phone covers her face from eyebrows to chin.' : '',
-    s.shows_product ? `The clothing is ${p.outfit}.${nClothes ? ` It must exactly match the clothing in the ${nClothes > 1 ? 'first ' + nClothes + ' reference photos' : hasChar && s.has_person ? 'first reference photo' : 'reference photo'}: same colours, fabric, cut, fit and details.` : ''} Do not add any design details that are not there: no extra cut-outs, slits, straps, bows, logos or prints.${p.back ? ' Where the back shows, it is ' + p.back + '.' : ''}` : '',
+    s.shows_product && p.kind !== 'clothing' ? `The product in the photo is ${p.outfit}. It must look exactly like the product in the ${nClothes > 1 ? 'first ' + nClothes + ' reference photos' : hasChar && s.has_person ? 'first reference photo' : 'reference photo'}: same shape, size, colours, materials, packaging, label and logo text. Show it held, used or displayed naturally for this kind of product; do not change or invent its design.` : '',
+    s.shows_product && p.kind === 'clothing' ? `The clothing is ${p.outfit}.${nClothes ? ` It must exactly match the clothing in the ${nClothes > 1 ? 'first ' + nClothes + ' reference photos' : hasChar && s.has_person ? 'first reference photo' : 'reference photo'}: same colours, fabric, cut, fit and details.` : ''} Do not add any design details that are not there: no extra cut-outs, slits, straps, bows, logos or prints.${p.back ? ' Where the back shows, it is ' + p.back + '.' : ''}` : '',
     'Natural light, real textures, mild phone-camera noise, nothing airbrushed.',
     'Absolutely no text, captions, stickers, emojis, interface elements or watermarks anywhere in the image, and no real brand logos or shop names (plain unbranded cups, bags and signs).',
   ].filter(Boolean).join(' ');
@@ -301,7 +303,7 @@ async function makePhoto(s, sl, cell, draw, isRedo) {
 async function makeShows() {
   if (!selFmt) return U.toast('Pick a format first');
   const p = U.product();
-  if (!p.outfit) return U.toast('Describe the outfit in step 1 first');
+  if (!p.outfit) return U.toast('Describe the product in step 1 first');
   const n = +$('ssCount').value, fmt = selFmt;
   const btn = $('ssGo'); btn.disabled = true; setTimeout(() => btn.disabled = false, 5000);
   if ($('shows').querySelector('.empty')) $('shows').innerHTML = '';
@@ -314,7 +316,7 @@ async function makeShows() {
     ui.status('Writing the slides…');
     (async () => {
       try {
-        const r = (await U.api('/api/ai', { prompt: rewritePrompt(fmt, v, n, { name: $('ssProduct').value.trim(), outfit: p.outfit, back: p.back }) })).result;
+        const r = (await U.api('/api/ai', { prompt: rewritePrompt(fmt, v, n, { name: $('ssProduct').value.trim(), outfit: p.outfit, back: p.back, kind: p.kind }) })).result;
         (r.slides || []).slice(0, s.slides.length).forEach((x, i) => { if (x.scene) s.slides[i].scene = x.scene; if (typeof x.text === 'string') s.slides[i].text = x.text; });
         s.caption = r.caption || ''; s.hashtags = r.hashtags || '';
       } catch { s.rewriteFailed = true; }
