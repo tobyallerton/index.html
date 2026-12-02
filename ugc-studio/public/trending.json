@@ -16,20 +16,67 @@
           "scene": "candid, slightly tilted phone photo taken from a seat at the back of a university lecture room or busy café: rows of people with laptops in the foreground, and further away a stylish young woman standing and wearing the outfit, seen full-body from a distance, unaware of the camera. Flat fluorescent ceiling light, a metal tumbler and notebook blurry in the near foreground, real Snapchat-photo quality",
           "has_person": true,
           "shows_product": true,
-          "text": "wait i need her set",
-          "position": "middle",
-          "style": "bar",
-          "color": "white"
+          "texts": [
+            {
+              "text": "plotted...",
+              "x": 0.16,
+              "y": 0.265,
+              "align": "left",
+              "size": 50,
+              "style": "classic",
+              "color": "white",
+              "font": "tiktok-medium"
+            },
+            {
+              "text": "wait i need her set",
+              "x": 0.5,
+              "y": 0.34,
+              "align": "center",
+              "size": 48,
+              "style": "bar",
+              "color": "white",
+              "font": "tiktok-medium"
+            }
+          ]
         },
         {
           "role": "reveal",
-          "scene": "top-down phone photo of the outfit laid out flat on rumpled white bed sheets, neatly arranged with the top above the bottoms, soft daylight, no person",
+          "scene": "top-down phone photo of the outfit laid out flat on rumpled white bed sheets, neatly arranged with the top above the bottoms, soft daylight, no person. The outfit fills the right two-thirds of the frame; leave plain sheet visible on the left side and along the bottom for text",
           "has_person": false,
           "shows_product": true,
-          "text": "AND FINALLY FOUND IT\nUR WELCOME 👇",
-          "position": "middle",
-          "style": "classic",
-          "color": "white"
+          "texts": [
+            {
+              "text": "AND FINALLY\nFOUND\nIT",
+              "x": 0.23,
+              "y": 0.25,
+              "align": "center",
+              "size": 60,
+              "style": "classic",
+              "color": "blue",
+              "font": "condensed",
+              "width": 0.4
+            },
+            {
+              "text": "UR WELCOME 👇",
+              "x": 0.08,
+              "y": 0.75,
+              "align": "left",
+              "size": 44,
+              "style": "classic",
+              "color": "blue",
+              "font": "condensed"
+            },
+            {
+              "text": "literally OBSESSED.",
+              "x": 0.95,
+              "y": 0.76,
+              "align": "right",
+              "size": 40,
+              "style": "classic",
+              "color": "#3a3a3a",
+              "font": "serif"
+            }
+          ]
         }
       ]
     },
@@ -44,23 +91,51 @@
       "slides": [
         {
           "role": "hook",
-          "scene": "close-up front-camera selfie of a young woman sitting in the passenger seat of a car, wearing a cosy oversized coat with the collar up, long wavy hair, playful pout, looking at the camera, soft grey daylight through the window, car seats visible behind her",
+          "scene": "close-up front-camera selfie of a young woman sitting in the passenger seat of a car, wearing a cosy oversized coat with the collar up, long wavy hair, playful pout, looking at the camera, soft grey daylight through the window, car seats visible behind her. Her face is in the upper half; the coat fills the lower half, leaving room for text over the coat",
           "has_person": true,
           "shows_product": false,
-          "text": "“My budget is literally 20 quid”",
-          "position": "middle",
-          "style": "classic",
-          "color": "white"
+          "texts": [
+            {
+              "text": "“My budget is\nliterally 20 quid”",
+              "x": 0.5,
+              "y": 0.57,
+              "align": "center",
+              "size": 66,
+              "style": "classic",
+              "color": "white",
+              "font": "tiktok-medium",
+              "width": 0.7
+            }
+          ]
         },
         {
           "role": "reveal",
           "scene": "full-body mirror selfie in a cosy bedroom with dried pampas grass and a lit candle on a shelf, she holds her phone in front of her face and wears the outfit, warm evening lamp light",
           "has_person": true,
           "shows_product": true,
-          "text": "a whole outfit for THAT price?! 🤩",
-          "position": "top",
-          "style": "classic",
-          "color": "white"
+          "texts": [
+            {
+              "text": "so cheap rn",
+              "x": 0.08,
+              "y": 0.155,
+              "align": "left",
+              "size": 48,
+              "style": "box",
+              "color": "hotpink",
+              "font": "tiktok-medium"
+            },
+            {
+              "text": "a whole outfit for\nTHAT price?! 🤩",
+              "x": 0.73,
+              "y": 0.16,
+              "align": "center",
+              "size": 44,
+              "style": "classic",
+              "color": "white",
+              "font": "tiktok-medium",
+              "width": 0.5
+            }
+          ]
         }
       ]
     },
@@ -78,20 +153,59 @@
           "scene": "very close front-camera selfie of a young woman with long straight hair, covering her mouth with one hand with manicured nails and a ring, eyes looking at the camera, plain light wall behind her, soft indoor light",
           "has_person": true,
           "shows_product": false,
-          "text": "Officially WINNING daughter of the year this Christmas 🙈",
-          "position": "middle",
-          "style": "classic",
-          "color": "pink"
+          "texts": [
+            {
+              "text": "Officially\nWINNING\ndaughter\nof the year\nthis Christmas",
+              "x": 0.5,
+              "y": 0.43,
+              "align": "center",
+              "size": 92,
+              "style": "classic",
+              "color": "pink",
+              "font": "tiktok-medium",
+              "width": 0.75
+            },
+            {
+              "text": "🙈🙈🙈",
+              "x": 0.5,
+              "y": 0.66,
+              "align": "center",
+              "size": 80,
+              "style": "classic",
+              "color": "pink",
+              "font": "tiktok-medium"
+            }
+          ]
         },
         {
           "role": "reveal",
-          "scene": "the outfit neatly folded in an open gift box with tissue paper, on a fluffy cream rug, top-down phone photo, soft daylight, no person",
+          "scene": "the outfit neatly folded in an open gift box with tissue paper, on a fluffy cream rug, top-down phone photo, soft daylight, no person. The open box sits in the lower two-thirds; keep the upper third calm for text",
           "has_person": false,
           "shows_product": true,
-          "text": "Bcs who's mum wouldn't LOVE this?!? 💕",
-          "position": "middle",
-          "style": "classic",
-          "color": "pink"
+          "texts": [
+            {
+              "text": "Bcs who's mum\nwouldn't LOVE this?!?\n💕💕💕💕💕",
+              "x": 0.5,
+              "y": 0.28,
+              "align": "center",
+              "size": 60,
+              "style": "classic",
+              "color": "pink",
+              "font": "tiktok-medium",
+              "width": 0.8
+            },
+            {
+              "text": "(AND it was such\na bargain 🙈)",
+              "x": 0.5,
+              "y": 0.62,
+              "align": "center",
+              "size": 46,
+              "style": "classic",
+              "color": "pink",
+              "font": "tiktok-medium",
+              "width": 0.6
+            }
+          ]
         }
       ]
     }

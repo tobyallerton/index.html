@@ -1,2 +1,4 @@
+All fonts here are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
 TikTok Sans: Copyright 2024 TikTok Inc. (https://github.com/tiktok/TikTokSans)
-Licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont)
+Playfair Display: Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display)
