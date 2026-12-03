@@ -241,6 +241,7 @@ const routes = {
       body = { model: 'happyhorse/video-edit', input: { video_url: v, reference_image: [i], prompt: String(prompt).slice(0, 5000), resolution: quality === '1080p' ? '1080p' : '720p', audio_setting: 'origin' } };
     } else return send(res, 400, { error: 'Unknown engine' });
     const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify(body) });
+    console.log(`motion task ${d.taskId} (${body.model})`);
     send(res, 200, { taskId: d.taskId });
   },
 
