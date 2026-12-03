@@ -151,10 +151,23 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
 
   <div class="panel vonly">
     <h2><b>3</b> Movement</h2>
+    <label>Copy the moves from a video <span class="hint">optional: upload a try-on you like (3–30 s)</span></label>
+    <div class="drop" id="mvDrop" tabindex="0" role="button"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E"><div class="hint" id="mvTxt">Tap to choose a video whose moves you want copied</div></div>
+    <input type="file" id="mvFile" accept="video/mp4,video/quicktime" hidden>
+    <div id="mvBox" hidden>
+      <video id="mvPreview" controls muted playsinline style="width:100%;max-height:260px;border-radius:10px;background:#000;margin-top:8px"></video>
+      <div class="row" style="margin-top:8px">
+        <select id="mvEngine" aria-label="Move-copy quality"><option value="kling-2.6|720p">Kling 2.6 · 720p (12.6 credits/s)</option><option value="kling-3.0|720p">Kling 3.0 · 720p (22.7 credits/s)</option><option value="kling-2.6|1080p">Kling 2.6 · 1080p (20.2 credits/s)</option></select>
+        <button class="btn ghost" id="mvClear" type="button">Remove video</button>
+      </div>
+      <p class="hint" id="mvInfo"></p>
+    </div>
+    <div id="moveTextBox">
     <label for="move">What does she do in the 8 seconds?</label>
     <textarea id="move" rows="2">slowly turns her body to a three-quarter angle to the left, then to the right, to show the outfit from each side, then faces the mirror again with a relaxed pose</textarea>
     <div class="chips" id="moveChips"></div>
-    <label for="model">Video quality</label>
+    </div>
+    <label for="model" id="modelLabel">Video quality</label>
     <select id="model"><option value="veo3_fast">Fast (cheaper)</option><option value="veo3">Best quality</option><option value="veo3_lite">Lite (cheapest)</option></select>
     <details><summary>Edit the exact prompts</summary>
       <p class="hint">These fill in automatically. Edit them to override; press Reset to go back to the template.</p>
@@ -671,7 +684,52 @@ $('genImg').onclick = async () => {
   }
 };
 // Veo sometimes fails only on its sound step; one automatic retry usually fixes it
+// ---- Copy the moves from an uploaded video (Kling Motion Control) ----
+let moveVid = null; // { url, dur }
+const MV_RATE = { 'kling-2.6|720p': 12.6, 'kling-3.0|720p': 22.7, 'kling-2.6|1080p': 20.2 };
+function mvCost() { return moveVid ? Math.round(Math.min(30, moveVid.dur) * (MV_RATE[$('mvEngine').value] || 12.6)) : 0; }
+function mvRefresh() {
+  $('mvBox').hidden = !moveVid; $('moveTextBox').hidden = !!moveVid;
+  $('model').disabled = !!moveVid;
+  $('modelLabel').textContent = moveVid ? 'Video quality (not used: the moves video sets it)' : 'Video quality';
+  if (moveVid) $('mvInfo').textContent = `${moveVid.dur.toFixed(1)} s · ≈ ${mvCost()} credits per video. Videos copy these moves and timing using your photo. They take 5–25 min.` + (moveVid.dur < 3 ? ' This video is too short (min 3 s).' : moveVid.dur > 30 ? ' Only the first 30 s are used.' : '');
+  try { batchInfo(); } catch {}
+}
+$('mvDrop').onclick = () => $('mvFile').click();
+$('mvDrop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('mvFile').click(); } };
+$('mvFile').onchange = async () => {
+  const f = $('mvFile').files[0]; $('mvFile').value = ''; if (!f) return;
+  if (!/^video\/(mp4|quicktime)$/.test(f.type)) return toast('Please choose an MP4 or MOV video');
+  if (f.size > 100 * 1024 * 1024) return toast('Video is too big (max 100 MB)');
+  $('mvTxt').textContent = 'Uploading…';
+  try {
+    const dur = await new Promise((res, rej) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(v.duration); v.onerror = () => rej(new Error('This video cannot be read')); v.src = URL.createObjectURL(f); });
+    const r = await fetch('/api/upload-video', { method: 'POST', headers: { 'Content-Type': f.type }, body: f });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Upload failed');
+    moveVid = { url: j.url, dur };
+    $('mvPreview').src = URL.createObjectURL(f);
+    $('mvTxt').textContent = `${f.name}: moves will be copied. Tap to change.`;
+  } catch (e) { moveVid = null; $('mvTxt').textContent = 'Upload failed: ' + e.message; }
+  mvRefresh();
+};
+$('mvClear').onclick = () => { moveVid = null; $('mvTxt').textContent = 'Tap to choose a video whose moves you want copied'; mvRefresh(); };
+$('mvEngine').onchange = mvRefresh;
+function motionPrompt() {
+  const outfit = $('outfit').value.trim() || 'the outfit';
+  return [
+    `A woman wearing ${outfit}, copying the movements and timing of the reference video naturally, like a real phone video.`,
+    friendMode() ? friendFaceRule(true) : 'Her phone stays directly in front of her face the whole time, so her face is never visible.',
+    'Keep her clothes, the place and the lighting exactly as in the photo, with the background sharp and in focus.',
+    'She has exactly two arms and two hands at all times; no extra or duplicated limbs.',
+  ].join(' ');
+}
+
 async function runVideo(prompt, photo, model, onRetry) {
+  if (moveVid) { // copy the moves of the uploaded video instead of the typed movement
+    const [engine, quality] = $('mvEngine').value.split('|');
+    const { taskId } = await api('/api/motion', { video: moveVid.url, image: photo, prompt: motionPrompt(), engine, quality });
+    return await poll('image', taskId, 20000);
+  }
   for (let attempt = 1; ; attempt++) {
     try {
       const { taskId } = await api('/api/video', { prompt, imageUrl: photo, model });
@@ -683,7 +741,7 @@ async function runVideo(prompt, photo, model, onRetry) {
   }
 }
 async function makeVideo(photo) {
-  const el = card($('videos'), 'Making video… 1–4 min');
+  const el = card($('videos'), moveVid ? 'Copying the moves… usually 5–25 min' : 'Making video… 1–4 min');
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   try {
     const url = await runVideo($('vidPrompt').value.trim(), photo, $('model').value,
@@ -713,7 +771,7 @@ function renderBatchToggles() {
 }
 renderBatchToggles();
 function batchInfo() {
-  const n = +$('bCount').value, v = VCOST[$('model').value] || 60;
+  const n = +$('bCount').value, v = moveVid ? mvCost() : (VCOST[$('model').value] || 60);
   $('bCost').textContent = `≈ ${n * (18 + v)} credits for ${n} videos (${18 + v} each)`;
   $('bWarn').textContent = charUrl ? '' : 'Tip: save a character first, otherwise each video will have a different woman.';
 }
