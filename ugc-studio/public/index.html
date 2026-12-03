@@ -543,7 +543,12 @@ function card(container, label) {
   el.querySelector('.media span').textContent = label;
   container.prepend(el); return el;
 }
-function fail(el, msg) { el.querySelector('.media').innerHTML = ''; const p = document.createElement('div'); p.className = 'err'; p.textContent = 'Failed: ' + msg; el.querySelector('.media').appendChild(p); }
+function friendly(msg) {
+  if (/public figure|celebrit|real person|likeness/i.test(msg)) return 'Blocked by Google: the photo looks too much like a famous or real person. Use a photo where her face is hidden (phone in front of her face, or "Her face: Mostly hidden"), or give your character a new look with "Change her look". Never use photos of real people. Blocked videos are not charged.';
+  if (/no valid character|character.*detect/i.test(msg)) return 'No person was found in the video. For product-only or hands-only videos, use “Swap the product”. Failed videos are not charged.';
+  return msg;
+}
+function fail(el, msg) { msg = friendly(String(msg || '')); el.querySelector('.media').innerHTML = ''; const p = document.createElement('div'); p.className = 'err'; p.textContent = 'Failed: ' + msg; el.querySelector('.media').appendChild(p); }
 function link(url, text) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn ghost'; a.textContent = text; return a; }
 
 function showPhoto(el, url, id) {
