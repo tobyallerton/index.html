@@ -362,19 +362,36 @@ function friendFaceRule(video) {
     ? (video ? 'Her face is visible, natural and relaxed with a soft smile, and stays exactly the same face as in the image throughout.' : 'Her face is visible, natural and relaxed, with a soft candid smile.')
     : (video ? 'Her face stays mostly out of view the whole time: she looks away from the camera towards the stalls or down at her outfit, and her hair partly falls across her face.' : 'Her face is mostly out of view: she is looking away from the camera towards the stalls or down at her outfit, with her hair partly across her face.');
 }
+// Reference photos are sent in this order: pose guide (first frame of the moves video), product photos, character
+function refPlan(nRefs, hasChar) {
+  const hasPose = !!(moveVid && moveVid.frame);
+  let i = 1; const one = nRefs + (hasChar ? 1 : 0) + (hasPose ? 1 : 0) === 1;
+  const name = (a, b) => one ? 'the reference photo' : a === b ? `reference photo ${a}` : `reference photos ${a} to ${b}`;
+  const pose = hasPose ? name(i, i) : ''; if (hasPose) i++;
+  const clothes = nRefs ? name(i, i + nRefs - 1) : ''; i += nRefs;
+  const char = hasChar ? name(i, i) : '';
+  return { clothes, char, pose };
+}
+const poseUrls = () => (moveVid && moveVid.frame ? [moveVid.frame] : []);
+function poseLine(R) {
+  if (!R.pose) return '';
+  return `MOST IMPORTANT: ${R.pose} is the pose guide. She must be in exactly the same body pose as the person in it: same stance and leg positions, same weight shift, same arm and hand positions, same head angle, facing the same direction, at the same camera angle, distance and full framing, so a video can continue from this exact pose. If that person holds a phone up in front of their face, she holds her phone up in front of her face in exactly the same way, hiding her face. Copy only the pose, never that person's face, hair, clothes or the place.`;
+}
 function imagePrompt(nRefs, hasChar, o = {}) {
+  const R = refPlan(nRefs, hasChar);
   const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
   if (friendMode()) return [
     'Candid vertical 9:16 photo taken on an iPhone by her friend standing a few metres away, like a real TikTok outfit post.',
+    poseLine(R),
     hasChar ? `A woman is at ${setting}.` : `${cap($('creator').value.trim())} is at ${setting}.`,
-    hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical face, hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : '',
-    friendFaceRule(false),
+    hasChar ? `She must be exactly the same woman as in ${R.char}: identical face, hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : '',
+    R.pose ? '' : friendFaceRule(false),
     `She is wearing ${outfit}.`,
-    nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? 'first ' + nRefs + ' reference photos' : hasChar ? 'first reference photo' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
     'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
-    `Framing: ${framingText()}, the outfit clearly in focus. The background and the people in it are sharp and in focus too, like a normal phone photo, not blurred.`,
-    'Natural candid pose, mid-moment, not stiff. She has exactly two arms and two hands.',
+    R.pose ? 'Framing: the same as the pose guide, the outfit clearly in focus.' : `Framing: ${framingText()}, the outfit clearly in focus. The background and the people in it are sharp and in focus too, like a normal phone photo, not blurred.`,
+    moveVid && moveVid.frame ? 'She has exactly two arms and two hands.' : 'Natural candid pose, mid-moment, not stiff. She has exactly two arms and two hands.',
     'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, real evening or daylight, mild phone-camera noise, slightly imperfect framing.',
     /night|dark/i.test(setting) ? "Lighting: a dark, cosy night-time mood where the setting is dark, but she and the outfit are lit by warm light from the stalls or lanterns so the outfit's true colour, texture and details are clearly visible and in sharp focus; the background is darker but still sharp and in focus, not blurred." : '',
     NO_BLUR,
@@ -383,14 +400,15 @@ function imagePrompt(nRefs, hasChar, o = {}) {
   ].filter(Boolean).join(' ');
   return [
     'Candid mirror selfie photo, vertical 9:16, taken on an iPhone.',
+    poseLine(R),
     hasChar ? `A woman stands in front of ${setting}.` : `${cap($('creator').value.trim())} stands in front of ${setting}.`,
-    hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose, phone position or background.` : '',
+    hasChar ? `She must be exactly the same woman as in ${R.char}: identical hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose, phone position or background.` : '',
     'She holds her phone, in a phone case, directly in front of her face with one hand to photograph her reflection. Her face must NOT be visible: the phone completely covers her face from eyebrows to chin, so her eyes, nose and mouth are hidden behind it, and only her hair, the top of her forehead and her ears show. Never hold the phone beside her face.',
     `She is wearing ${outfit}.`,
-    nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? 'first ' + nRefs + ' reference photos' : hasChar ? 'first reference photo' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
     'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
-    `Framing: ${$('framing').value}.`,
-    'Relaxed natural stance, weight on one leg, free hand resting naturally.',
+    R.pose ? 'Framing: the same as the pose guide.' : `Framing: ${$('framing').value}.`,
+    moveVid && moveVid.frame ? '' : 'Relaxed natural stance, weight on one leg, free hand resting naturally.',
     'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, natural lighting for the setting, mild phone-camera noise, slightly imperfect framing, faint smudges on the mirror.',
     /night|dark/i.test(setting) ? "Lighting: a dark, cosy night-time mood where the setting is dark, but she and the outfit are lit by warm light from the stalls or lanterns so the outfit's true colour, texture and details are clearly visible and in sharp focus; the background is darker but still sharp and in focus, not blurred." : '',
     NO_BLUR,
@@ -676,7 +694,7 @@ $('genImg').onclick = async () => {
     const el = card($('photos'), 'Making photo… ~30s');
     (async () => {
       try {
-        const { taskId } = await api('/api/image', { prompt, imageUrls: [...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])] });
+        const { taskId } = await api('/api/image', { prompt, imageUrls: [...poseUrls(), ...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])] });
         const url = await poll('image', taskId, 4000);
         const r = await keep('photo', url); showPhoto(el, r.url, r.id); credits();
       } catch (e) { fail(el, e.message); }
@@ -689,10 +707,11 @@ let moveVid = null; // { url, dur }
 const MV_RATE = { 'kling-2.6|720p': 12.6, 'kling-3.0|720p': 22.7, 'kling-2.6|1080p': 20.2 };
 function mvCost() { return moveVid ? Math.round(Math.min(30, moveVid.dur) * (MV_RATE[$('mvEngine').value] || 12.6)) : 0; }
 function mvRefresh() {
+  try { update(); } catch {}
   $('mvBox').hidden = !moveVid; $('moveTextBox').hidden = !!moveVid;
   $('model').disabled = !!moveVid;
   $('modelLabel').textContent = moveVid ? 'Video quality (not used: the moves video sets it)' : 'Video quality';
-  if (moveVid) $('mvInfo').textContent = `${moveVid.dur.toFixed(1)} s · ≈ ${mvCost()} credits per video. Videos copy these moves and timing using your photo. They take 5–25 min.` + (moveVid.dur < 3 ? ' This video is too short (min 3 s).' : moveVid.dur > 30 ? ' Only the first 30 s are used.' : '');
+  if (moveVid) $('mvInfo').textContent = `${moveVid.dur.toFixed(1)} s · ≈ ${mvCost()} credits per video. New photos are made in the same starting pose as this video, then the video copies its moves and timing. Make new photos after adding a moves video. Videos take 5–25 min.` + (moveVid.dur < 3 ? ' This video is too short (min 3 s).' : moveVid.dur > 30 ? ' Only the first 30 s are used.' : '');
   try { batchInfo(); } catch {}
 }
 $('mvDrop').onclick = () => $('mvFile').click();
@@ -706,7 +725,15 @@ $('mvFile').onchange = async () => {
     const dur = await new Promise((res, rej) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(v.duration); v.onerror = () => rej(new Error('This video cannot be read')); v.src = URL.createObjectURL(f); });
     const r = await fetch('/api/upload-video', { method: 'POST', headers: { 'Content-Type': f.type }, body: f });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Upload failed');
-    moveVid = { url: j.url, dur };
+    // first frame = pose guide for the photos, so the copied moves start from the same pose
+    const frameData = await new Promise((res, rej) => {
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(f);
+      v.onloadedmetadata = () => { v.currentTime = Math.min(0.1, v.duration / 2); };
+      v.onseeked = () => { const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); res(c.toDataURL('image/jpeg', 0.9)); };
+      v.onerror = () => rej(new Error('Could not read the first frame'));
+    });
+    const frame = (await api('/api/files', { dataUrl: frameData })).url;
+    moveVid = { url: j.url, dur, frame };
     $('mvPreview').src = URL.createObjectURL(f);
     $('mvTxt').textContent = `${f.name}: moves will be copied. Tap to change.`;
   } catch (e) { moveVid = null; $('mvTxt').textContent = 'Upload failed: ' + e.message; }
@@ -793,7 +820,7 @@ $('genBatch').onclick = () => {
   if (!S.length || !M.length) return toast('Turn on at least one mirror and one movement');
   if (!$('outfit').value.trim()) return toast('Describe the outfit first');
   const n = +$('bCount').value, model = $('model').value;
-  const imageUrls = [...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])];
+  const imageUrls = [...poseUrls(), ...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])];
   $('genBatch').disabled = true; setTimeout(() => $('genBatch').disabled = false, 5000);
   batchDone = []; $('batch').innerHTML = ''; batchProgress(n);
   for (let i = 0; i < n; i++) {
