@@ -131,13 +131,13 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     </div>
     <div class="vonly">
     <label for="filming">Who's filming?</label>
-    <select id="filming"><option value="mirror">Mirror selfie (her phone covers her face)</option><option value="friend">Her friend filming her</option></select>
+    <select id="filming"><option value="friend">Her friend filming her (Christmas market)</option><option value="mirror">Mirror selfie indoors (her phone covers her face)</option></select>
     <div id="friendFaceBox" hidden>
       <label for="friendFace">Her face</label>
       <select id="friendFace"><option value="away">Mostly hidden (looking away, hair across her face)</option><option value="visible">Visible</option></select>
     </div>
     <label for="setting" id="settingLabel">Which mirror?</label>
-    <textarea id="setting" rows="2">a tall full-length mirror propped against a wooden chalet stall at an outdoor Christmas market at night, dark sky, warm golden fairy lights and lanterns glowing on pine garlands, a steaming mulled wine hut and shoppers in winter coats clearly visible behind her</textarea>
+    <textarea id="setting" rows="2">a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting</textarea>
     <div class="chips" id="settingChips"></div>
     <label for="framing">Framing</label>
     <select id="framing">
@@ -280,9 +280,6 @@ const PRESETS = {
     ['Petite', 'a petite woman in her early 20s with long light brown hair and a claw clip'],
   ],
   setting: [
-    ['Xmas market stall', 'a tall full-length mirror propped against a wooden chalet stall at an outdoor Christmas market at night, dark sky, warm golden fairy lights and lanterns glowing on pine garlands, a steaming mulled wine hut and shoppers in winter coats clearly visible behind her'],
-    ['Xmas market window', 'the large reflective glass window of a candle-lit festive shop at a Christmas market at night, she films her reflection in the glass, warm glowing huts, twinkling lights and a lit Christmas tree and shoppers clearly visible behind her'],
-    ['Xmas market cosy corner', 'a full-length mirror in a cosy corner of a Christmas market at night, hanging lanterns and warm string lights, wreaths and pine garlands, a glowing carousel and people browsing in the background, a few snowflakes catching the light'],
     ['Apartment', 'a mirror in a plain modern apartment with white walls, a light switch and a door frame, warm evening indoor light'],
     ['Store floor', 'a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting'],
     ['Changing room', 'the mirror inside a small shop changing room, curtain and wall hooks with hangers behind her, warm downlights'],
@@ -693,7 +690,7 @@ async function makeVideo(photo) {
 // ---- Batch ----
 const VCOST = { veo3_fast: 60, veo3_lite: 30, veo3: 250 };
 const bSelFriend = { settings: new Set(PRESETS.settingFriend.map(s => s[0])), moves: new Set(PRESETS.moveFriend.map(m => m[0])) };
-const bSel = { settings: new Set(['Xmas market stall', 'Xmas market window', 'Xmas market cosy corner']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
+const bSel = { settings: new Set(['Store floor', 'Changing room', 'Bedroom', 'Apartment', 'Hallway']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
 function toggles(boxId, list, set) {
   list.forEach(([name]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (set.has(name) ? ' on' : ''); b.textContent = name;
@@ -781,6 +778,7 @@ window.UGC = {
 };
 document.dispatchEvent(new Event('ugc-ready'));
 
+$('filming').onchange(); // start in friend-filming mode (Christmas market)
 api('/api/me').then(m => { if (!m.authed) showLogin(); else { credits(); loadAll(); } }).catch(() => {});
 update();
 }
