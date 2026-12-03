@@ -161,6 +161,7 @@ function slidePrompt(aspect, s, nClothes, hasChar) {
     s.shows_product && p.kind === 'clothing' ? `The clothing is ${p.outfit}.${nClothes ? ` It must exactly match the clothing in the ${ref}: same colours, fabric, cut, fit and details.` : ''} Do not add any design details that are not there: no extra cut-outs, slits, straps, bows, logos or prints.${p.back ? ' Where the back shows, it is ' + p.back + '.' : ''}` : '',
     where.length ? `Leave calm, uncluttered space at the ${[...new Set(where)].join(' and ')} of the frame for text, and keep faces and the product out of that space.` : '',
     'Natural light, real textures, mild phone-camera noise, nothing airbrushed.',
+    'One single photo: not a collage, grid or split screen. If a reference photo shows several colours or versions of the product, use only the one described.',
     'Absolutely no text, captions, stickers, emojis, interface elements or watermarks anywhere in the image, and no real brand logos or shop names (plain unbranded cups, bags and signs).',
   ].filter(Boolean).join(' ');
 }

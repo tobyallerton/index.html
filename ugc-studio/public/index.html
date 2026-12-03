@@ -130,8 +130,14 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <div class="chips" id="creatorChips"></div>
     </div>
     <div class="vonly">
-    <label for="setting">Which mirror?</label>
-    <textarea id="setting" rows="2">a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting</textarea>
+    <label for="filming">Who's filming?</label>
+    <select id="filming"><option value="mirror">Mirror selfie (her phone covers her face)</option><option value="friend">Her friend filming her</option></select>
+    <div id="friendFaceBox" hidden>
+      <label for="friendFace">Her face</label>
+      <select id="friendFace"><option value="away">Mostly hidden (looking away, hair across her face)</option><option value="visible">Visible</option></select>
+    </div>
+    <label for="setting" id="settingLabel">Which mirror?</label>
+    <textarea id="setting" rows="2">a tall full-length mirror propped against a wooden chalet stall at a busy outdoor Christmas market at dusk, pine garlands and warm fairy lights on the stalls, a mulled wine hut and blurred shoppers in winter coats behind her, glowing string lights overhead, cold winter evening</textarea>
     <div class="chips" id="settingChips"></div>
     <label for="framing">Framing</label>
     <select id="framing">
@@ -169,7 +175,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     </div>
     <p class="cost" id="bCost"></p>
     <p class="hint" id="bWarn"></p>
-    <label>Mix these mirrors <span class="hint">tap to turn on/off</span></label>
+    <label>Mix these places <span class="hint">tap to turn on/off</span></label>
     <div class="chips" id="bSettings"></div>
     <label>Mix these movements</label>
     <div class="chips" id="bMoves"></div>
@@ -274,6 +280,9 @@ const PRESETS = {
     ['Petite', 'a petite woman in her early 20s with long light brown hair and a claw clip'],
   ],
   setting: [
+    ['Xmas market stall', 'a tall full-length mirror propped against a wooden chalet stall at a busy outdoor Christmas market at dusk, pine garlands and warm fairy lights on the stalls, a mulled wine hut and blurred shoppers in winter coats behind her, glowing string lights overhead, cold winter evening'],
+    ['Xmas market window', 'the large reflective glass window of a festive shop at an outdoor Christmas market in the evening, she films her reflection in the glass, wooden market huts strung with twinkling lights, a big decorated Christmas tree and blurred shoppers behind her'],
+    ['Xmas market daytime', 'a full-length mirror outside a cosy boutique stall at a Christmas market in the late afternoon, wreaths and pine garlands on the stall, a lit-up carousel and wooden huts softly blurred in the background, a few snowflakes in the air'],
     ['Apartment', 'a mirror in a plain modern apartment with white walls, a light switch and a door frame, warm evening indoor light'],
     ['Store floor', 'a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting'],
     ['Changing room', 'the mirror inside a small shop changing room, curtain and wall hooks with hangers behind her, warm downlights'],
@@ -281,6 +290,20 @@ const PRESETS = {
     ['Public bathroom', 'the large mirror above the sinks in a public restroom, white tiled walls, paper towel dispenser, flat fluorescent ceiling light'],
     ['Bedroom', 'a full-length mirror leaning against the wall in a lived-in bedroom, unmade bed and a chair with clothes behind her, daylight from a window'],
     ['Hallway', 'a full-length mirror in a narrow hallway at home, coats on hooks and shoes on the floor, warm evening light'],
+  ],
+  settingFriend: [
+    ['Xmas market at dusk', 'a busy outdoor Christmas market at dusk, rows of wooden chalet stalls with pine garlands and warm fairy lights, a mulled wine hut, a big decorated Christmas tree, string lights overhead and blurred shoppers in winter coats'],
+    ['Xmas market daytime', 'an outdoor Christmas market in the late afternoon, wooden huts with wreaths and red ribbons, a lit-up carousel softly blurred behind her, cobbled ground, a few snowflakes in the air'],
+    ['By the Xmas tree', 'next to a huge lit-up Christmas tree in the middle of a Christmas market square in the evening, wooden stalls and string lights all around, shoppers in the background'],
+    ['Mulled wine stall', 'beside a cosy mulled wine and hot chocolate stall at a Christmas market at night, steam rising from cups, warm golden light, fairy lights and pine garlands, people chatting in the background'],
+    ['Ice rink', 'at the edge of an outdoor ice rink at a Christmas market in the evening, skaters blurred behind her, glowing string lights and festive huts'],
+  ],
+  moveFriend: [
+    ['Walk towards camera', 'walks slowly towards the camera through the market, relaxed and confident, the outfit moving naturally as she walks, then stops and does a small pose'],
+    ['Twirl', 'does a slow, gentle half twirl on the spot so the outfit swings, then stops facing the camera with a relaxed pose'],
+    ['Browse the stalls', 'strolls past the stalls looking at the decorations, touches an ornament, then turns her body towards the camera so the whole outfit shows'],
+    ['Hot chocolate', 'holds a paper cup of hot chocolate in both hands, takes a small sip, then shifts her weight and poses so the outfit shows'],
+    ['Pose & laugh', 'moves between a few casual poses, hand in pocket, adjusts her collar or hair, and laughs as if her friend said something funny'],
   ],
   move: [
     ['Turn side to side', 'slowly turns her body to a three-quarter angle to the left, then to the right, to show the outfit from each side, then faces the mirror again with a relaxed pose'],
@@ -299,13 +322,52 @@ function chips(boxId, list, target) {
   });
 }
 chips('creatorChips', PRESETS.creator, 'creator');
-chips('settingChips', PRESETS.setting, 'setting');
-chips('moveChips', PRESETS.move, 'move');
+const friendMode = () => $('filming').value === 'friend';
+const modeSettings = () => friendMode() ? PRESETS.settingFriend : PRESETS.setting;
+const modeMoves = () => friendMode() ? PRESETS.moveFriend : PRESETS.move;
+function renderModeChips() {
+  $('settingChips').innerHTML = ''; $('moveChips').innerHTML = '';
+  chips('settingChips', modeSettings(), 'setting');
+  chips('moveChips', modeMoves(), 'move');
+}
+renderModeChips();
+$('filming').onchange = () => {
+  const f = friendMode();
+  $('friendFaceBox').hidden = !f;
+  $('settingLabel').textContent = f ? 'Where?' : 'Which mirror?';
+  $('setting').value = modeSettings()[0][1];
+  $('move').value = modeMoves()[0][1];
+  renderModeChips();
+  if (typeof renderBatchToggles === 'function') renderBatchToggles();
+  update();
+};
+$('friendFace').onchange = () => update();
 
 // ---- Prompt templates (the "secret sauce") ----
+const framingText = () => friendMode() ? $('framing').value.replace(/ in the mirror/g, '').replace('close to the mirror, ', 'close up, ') : $('framing').value;
+const ONE_PHOTO = 'One single photo of one woman: not a collage, grid, split screen or side-by-side. If a reference photo shows several colours or versions of the product, use only the one described.';
+function friendFaceRule(video) {
+  return $('friendFace').value === 'visible'
+    ? (video ? 'Her face is visible, natural and relaxed with a soft smile, and stays exactly the same face as in the image throughout.' : 'Her face is visible, natural and relaxed, with a soft candid smile.')
+    : (video ? 'Her face stays mostly out of view the whole time: she looks away from the camera towards the stalls or down at her outfit, and her hair partly falls across her face.' : 'Her face is mostly out of view: she is looking away from the camera towards the stalls or down at her outfit, with her hair partly across her face.');
+}
 function imagePrompt(nRefs, hasChar, o = {}) {
   const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
+  if (friendMode()) return [
+    'Candid vertical 9:16 photo taken on an iPhone by her friend standing a few metres away, like a real TikTok outfit post.',
+    hasChar ? `A woman is at ${setting}.` : `${cap($('creator').value.trim())} is at ${setting}.`,
+    hasChar ? `She must be exactly the same woman as in the ${nRefs ? 'last reference photo' : 'reference photo'}: identical face, hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : '',
+    friendFaceRule(false),
+    `She is wearing ${outfit}.`,
+    nRefs ? `The clothes must be exactly the clothing shown in the ${nRefs > 1 ? 'first ' + nRefs + ' reference photos' : hasChar ? 'first reference photo' : 'reference photo'}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
+    `Framing: ${framingText()}, the outfit clearly in focus, the background softly blurred.`,
+    'Natural candid pose, mid-moment, not stiff. She has exactly two arms and two hands.',
+    'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, real evening or daylight, mild phone-camera noise, slightly imperfect framing.',
+    ONE_PHOTO,
+    'No text, no captions, no logos, no watermark, no shop names.',
+  ].filter(Boolean).join(' ');
   return [
     'Candid mirror selfie photo, vertical 9:16, taken on an iPhone.',
     hasChar ? `A woman stands in front of ${setting}.` : `${cap($('creator').value.trim())} stands in front of ${setting}.`,
@@ -316,11 +378,24 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
     `Framing: ${$('framing').value}.`,
     'Relaxed natural stance, weight on one leg, free hand resting naturally.',
-    'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, ordinary indoor lighting, mild phone-camera noise, slightly imperfect framing, faint smudges on the mirror.',
-    'No text, no captions, no logos, no watermark.',
+    'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, natural lighting for the setting, mild phone-camera noise, slightly imperfect framing, faint smudges on the mirror.',
+    ONE_PHOTO,
+    'No text, no captions, no logos, no watermark, no shop names.',
   ].filter(Boolean).join(' ');
 }
 function videoPrompt(o = {}) {
+  if (friendMode()) return [
+    'Vertical handheld phone video filmed by her friend, like a real outfit video on TikTok.',
+    `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
+    'The friend follows her smoothly with gentle, natural handheld movement, keeping her whole outfit in frame; no sudden zooms or cuts.',
+    friendFaceRule(true),
+    'Anatomy: she has exactly two arms and two hands at all times. No extra, duplicated or missing arms, hands or fingers.',
+    'The clothes keep exactly the same colour, fabric, fit and details throughout, with realistic fabric movement and creases as she moves.',
+    `Whenever the side or back of the outfit is visible, it is ${($('back').value.trim() || 'plain and closed, the same fabric and colour as the front, with no cut-outs or openings')}.`,
+    'Never invent new design details that are not visible in the image: no cut-outs, holes, slits, open backs, extra straps, lace-up details, bows, zips, logos or prints.',
+    'Same place, lighting and time of day as the image for the whole clip; people in the background move naturally and stay blurred.',
+    'Audio: soft natural ambience of the place only, no speech and no music. No text or captions on screen.',
+  ].join(' ');
   return [
     'Vertical phone video filmed in a mirror, like a real outfit try-on clip on TikTok.',
     'The woman from the image films her reflection with her phone held directly in front of her face for the entire clip. Her face must never be visible: the phone covers it from eyebrows to chin in every single frame, including when she turns, and she never lowers the phone or moves it to the side.',
@@ -347,7 +422,7 @@ function update() {
   if (!edited.img) $('imgPrompt').value = imagePrompt(refs.length, !!charUrl);
   if (!edited.vid) $('vidPrompt').value = videoPrompt();
 }
-['outfit', 'back', 'creator', 'setting', 'framing', 'move'].forEach(id => $(id).addEventListener('input', update));
+['outfit', 'back', 'creator', 'setting', 'framing', 'move', 'filming', 'friendFace'].forEach(id => $(id).addEventListener('input', update));
 $('imgPrompt').addEventListener('input', () => edited.img = true);
 $('vidPrompt').addEventListener('input', () => edited.vid = true);
 $('reset').onclick = () => { edited = { img: false, vid: false }; update(); };
@@ -610,7 +685,8 @@ async function makeVideo(photo) {
 
 // ---- Batch ----
 const VCOST = { veo3_fast: 60, veo3_lite: 30, veo3: 250 };
-const bSel = { settings: new Set(['Store floor', 'Changing room', 'Bedroom', 'Apartment', 'Hallway']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
+const bSelFriend = { settings: new Set(PRESETS.settingFriend.map(s => s[0])), moves: new Set(PRESETS.moveFriend.map(m => m[0])) };
+const bSel = { settings: new Set(['Xmas market stall', 'Xmas market window', 'Xmas market daytime']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
 function toggles(boxId, list, set) {
   list.forEach(([name]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (set.has(name) ? ' on' : ''); b.textContent = name;
@@ -619,8 +695,14 @@ function toggles(boxId, list, set) {
     $(boxId).appendChild(b);
   });
 }
-toggles('bSettings', PRESETS.setting, bSel.settings);
-toggles('bMoves', PRESETS.move, bSel.moves);
+const curSel = () => friendMode() ? bSelFriend : bSel;
+function renderBatchToggles() {
+  $('bSettings').innerHTML = ''; $('bMoves').innerHTML = '';
+  toggles('bSettings', modeSettings(), curSel().settings);
+  toggles('bMoves', modeMoves(), curSel().moves);
+  try { batchInfo(); } catch {}
+}
+renderBatchToggles();
 function batchInfo() {
   const n = +$('bCount').value, v = VCOST[$('model').value] || 60;
   $('bCost').textContent = `≈ ${n * (18 + v)} credits for ${n} videos (${18 + v} each)`;
@@ -640,7 +722,7 @@ $('bDownload').onclick = async () => {
   }
 };
 $('genBatch').onclick = () => {
-  const S = PRESETS.setting.filter(s => bSel.settings.has(s[0])), M = PRESETS.move.filter(m => bSel.moves.has(m[0]));
+  const S = modeSettings().filter(s => curSel().settings.has(s[0])), M = modeMoves().filter(m => curSel().moves.has(m[0]));
   if (!S.length || !M.length) return toast('Turn on at least one mirror and one movement');
   if (!$('outfit').value.trim()) return toast('Describe the outfit first');
   const n = +$('bCount').value, model = $('model').value;

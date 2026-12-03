@@ -88,6 +88,7 @@ function startPrompt(nProd, hasChar) {
       : `In place of whatever product the person in the first photo shows, she holds or shows ${p.outfit}${nProd ? `, exactly matching the product in ${prodRef}: same shape, colours, packaging, label and logo text` : ''}, in the same way and at a realistic size.`,
     'If the first photo is a mirror selfie, her phone is held directly in front of her face and completely covers it (eyes, nose and mouth hidden), even if the reference photos show her face.',
     'Natural light and real textures, not airbrushed. No text, captions, stickers, interface elements, watermarks or other brand logos.',
+    'One single photo: not a collage, grid or split screen. If a reference photo shows several colours or versions of the product, use only the one described.',
   ].join(' ');
 }
 
