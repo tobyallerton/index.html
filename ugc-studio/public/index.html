@@ -137,7 +137,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
       <select id="friendFace"><option value="away">Mostly hidden (looking away, hair across her face)</option><option value="visible">Visible</option></select>
     </div>
     <label for="setting" id="settingLabel">Which mirror?</label>
-    <textarea id="setting" rows="2">a tall full-length mirror propped against a wooden chalet stall at a busy outdoor Christmas market at dusk, pine garlands and warm fairy lights on the stalls, a mulled wine hut and blurred shoppers in winter coats behind her, glowing string lights overhead, cold winter evening</textarea>
+    <textarea id="setting" rows="2">a tall full-length mirror propped against a wooden chalet stall at an outdoor Christmas market at night, dark sky, warm golden fairy lights and lanterns glowing on pine garlands, a steaming mulled wine hut and shoppers softly blurred in the cosy darkness behind her</textarea>
     <div class="chips" id="settingChips"></div>
     <label for="framing">Framing</label>
     <select id="framing">
@@ -280,9 +280,9 @@ const PRESETS = {
     ['Petite', 'a petite woman in her early 20s with long light brown hair and a claw clip'],
   ],
   setting: [
-    ['Xmas market stall', 'a tall full-length mirror propped against a wooden chalet stall at a busy outdoor Christmas market at dusk, pine garlands and warm fairy lights on the stalls, a mulled wine hut and blurred shoppers in winter coats behind her, glowing string lights overhead, cold winter evening'],
-    ['Xmas market window', 'the large reflective glass window of a festive shop at an outdoor Christmas market in the evening, she films her reflection in the glass, wooden market huts strung with twinkling lights, a big decorated Christmas tree and blurred shoppers behind her'],
-    ['Xmas market daytime', 'a full-length mirror outside a cosy boutique stall at a Christmas market in the late afternoon, wreaths and pine garlands on the stall, a lit-up carousel and wooden huts softly blurred in the background, a few snowflakes in the air'],
+    ['Xmas market stall', 'a tall full-length mirror propped against a wooden chalet stall at an outdoor Christmas market at night, dark sky, warm golden fairy lights and lanterns glowing on pine garlands, a steaming mulled wine hut and shoppers softly blurred in the cosy darkness behind her'],
+    ['Xmas market window', 'the large reflective glass window of a candle-lit festive shop at a Christmas market at night, she films her reflection in the glass, warm glowing huts, twinkling lights and a lit Christmas tree glowing in the dark behind her'],
+    ['Xmas market cosy corner', 'a full-length mirror in a cosy corner of a Christmas market at night, hanging lanterns and warm string lights, wreaths and pine garlands, a glowing carousel softly blurred in the dark background, a few snowflakes catching the light'],
     ['Apartment', 'a mirror in a plain modern apartment with white walls, a light switch and a door frame, warm evening indoor light'],
     ['Store floor', 'a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting'],
     ['Changing room', 'the mirror inside a small shop changing room, curtain and wall hooks with hangers behind her, warm downlights'],
@@ -292,11 +292,11 @@ const PRESETS = {
     ['Hallway', 'a full-length mirror in a narrow hallway at home, coats on hooks and shoes on the floor, warm evening light'],
   ],
   settingFriend: [
-    ['Xmas market at dusk', 'a busy outdoor Christmas market at dusk, rows of wooden chalet stalls with pine garlands and warm fairy lights, a mulled wine hut, a big decorated Christmas tree, string lights overhead and blurred shoppers in winter coats'],
-    ['Xmas market daytime', 'an outdoor Christmas market in the late afternoon, wooden huts with wreaths and red ribbons, a lit-up carousel softly blurred behind her, cobbled ground, a few snowflakes in the air'],
-    ['By the Xmas tree', 'next to a huge lit-up Christmas tree in the middle of a Christmas market square in the evening, wooden stalls and string lights all around, shoppers in the background'],
-    ['Mulled wine stall', 'beside a cosy mulled wine and hot chocolate stall at a Christmas market at night, steam rising from cups, warm golden light, fairy lights and pine garlands, people chatting in the background'],
-    ['Ice rink', 'at the edge of an outdoor ice rink at a Christmas market in the evening, skaters blurred behind her, glowing string lights and festive huts'],
+    ['Xmas market at night', 'a Christmas market at night, dark sky, rows of wooden chalet stalls glowing with warm golden fairy lights and lanterns, pine garlands, steam rising from a mulled wine hut, shoppers softly blurred in the cosy darkness'],
+    ['Cosy lantern lane', 'a narrow lane of a Christmas market at night lined with glowing lanterns and warm string lights, wooden huts with wreaths, a few snowflakes catching the light, dark cosy atmosphere'],
+    ['By the Xmas tree', 'next to a huge glowing Christmas tree in a Christmas market square at night, warm lights twinkling in the dark, wooden stalls glowing around her, shoppers blurred in the background'],
+    ['Mulled wine stall', 'beside a cosy mulled wine and hot chocolate stall at a Christmas market at night, steam rising from cups, warm golden light from the stall, fairy lights and pine garlands, people chatting softly in the dark background'],
+    ['Ice rink', 'at the edge of an outdoor ice rink at a Christmas market at night, skaters blurred behind her, glowing string lights and festive huts in the dark'],
   ],
   moveFriend: [
     ['Walk towards camera', 'walks slowly towards the camera through the market, relaxed and confident, the outfit moving naturally as she walks, then stops and does a small pose'],
@@ -345,7 +345,7 @@ $('friendFace').onchange = () => update();
 
 // ---- Prompt templates (the "secret sauce") ----
 const framingText = () => friendMode() ? $('framing').value.replace(/ in the mirror/g, '').replace('close to the mirror, ', 'close up, ') : $('framing').value;
-const ONE_PHOTO = 'One single photo of one woman: not a collage, grid, split screen or side-by-side. If a reference photo shows several colours or versions of the product, use only the one described.';
+const ONE_PHOTO = 'One single photo of one woman: not a collage, grid, split screen or side-by-side. If a reference photo shows several colours or versions of the product, use only the one described. Nobody else in the photo wears the product or any of its other colour versions; other people wear ordinary, different clothes.';
 function friendFaceRule(video) {
   return $('friendFace').value === 'visible'
     ? (video ? 'Her face is visible, natural and relaxed with a soft smile, and stays exactly the same face as in the image throughout.' : 'Her face is visible, natural and relaxed, with a soft candid smile.')
@@ -365,6 +365,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     `Framing: ${framingText()}, the outfit clearly in focus, the background softly blurred.`,
     'Natural candid pose, mid-moment, not stiff. She has exactly two arms and two hands.',
     'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, real evening or daylight, mild phone-camera noise, slightly imperfect framing.',
+    /night|dark/i.test(setting) ? "Lighting: a dark, cosy night-time mood where the setting is dark, but she and the outfit are lit by warm light from the stalls or lanterns so the outfit's true colour, texture and details are clearly visible and in sharp focus; the background falls softly into warm darkness." : '',
     ONE_PHOTO,
     'No text, no captions, no logos, no watermark, no shop names.',
   ].filter(Boolean).join(' ');
@@ -379,6 +380,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     `Framing: ${$('framing').value}.`,
     'Relaxed natural stance, weight on one leg, free hand resting naturally.',
     'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, natural lighting for the setting, mild phone-camera noise, slightly imperfect framing, faint smudges on the mirror.',
+    /night|dark/i.test(setting) ? "Lighting: a dark, cosy night-time mood where the setting is dark, but she and the outfit are lit by warm light from the stalls or lanterns so the outfit's true colour, texture and details are clearly visible and in sharp focus; the background falls softly into warm darkness." : '',
     ONE_PHOTO,
     'No text, no captions, no logos, no watermark, no shop names.',
   ].filter(Boolean).join(' ');
@@ -394,6 +396,7 @@ function videoPrompt(o = {}) {
     `Whenever the side or back of the outfit is visible, it is ${($('back').value.trim() || 'plain and closed, the same fabric and colour as the front, with no cut-outs or openings')}.`,
     'Never invent new design details that are not visible in the image: no cut-outs, holes, slits, open backs, extra straps, lace-up details, bows, zips, logos or prints.',
     'Same place, lighting and time of day as the image for the whole clip; people in the background move naturally and stay blurred.',
+    /night|dark/i.test($('setting').value) ? "Keep the dark, cosy night-time mood, but she and the outfit stay lit by warm light from the stalls or lanterns so the outfit's colour and details are clearly visible in every frame." : '',
     'Audio: soft natural ambience of the place only, no speech and no music. No text or captions on screen.',
   ].join(' ');
   return [
@@ -408,6 +411,7 @@ function videoPrompt(o = {}) {
     'Never invent new design details that are not visible in the image: no cut-outs, holes, slits, open backs, extra straps, lace-up details, bows, zips, logos or prints.',
     `Keep exactly the same framing as the image from start to finish: ${$('framing').value}.`,
     'Same mirror, room and lighting as the image for the whole clip.',
+    /night|dark/i.test($('setting').value) ? "Keep the dark, cosy night-time mood, but she and the outfit stay lit by warm light from the stalls or lanterns so the outfit's colour and details are clearly visible in every frame." : '',
     'Audio: soft natural room ambience only, no speech and no music. No text or captions on screen.',
   ].join(' ');
 }
@@ -686,7 +690,7 @@ async function makeVideo(photo) {
 // ---- Batch ----
 const VCOST = { veo3_fast: 60, veo3_lite: 30, veo3: 250 };
 const bSelFriend = { settings: new Set(PRESETS.settingFriend.map(s => s[0])), moves: new Set(PRESETS.moveFriend.map(m => m[0])) };
-const bSel = { settings: new Set(['Xmas market stall', 'Xmas market window', 'Xmas market daytime']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
+const bSel = { settings: new Set(['Xmas market stall', 'Xmas market window', 'Xmas market cosy corner']), moves: new Set(PRESETS.move.map(m => m[0]).filter(n => n !== 'Show the back')) };
 function toggles(boxId, list, set) {
   list.forEach(([name]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (set.has(name) ? ' on' : ''); b.textContent = name;
