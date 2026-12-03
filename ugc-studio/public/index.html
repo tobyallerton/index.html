@@ -129,7 +129,8 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <textarea id="creator" rows="2">a glamorous woman in her mid 20s with long glossy dark brown hair with a middle part, sun-kissed tanned skin, full glam makeup with glossy nude lips and defined brows, small gold hoop earrings, thin gold rings and almond nails</textarea>
     <div class="chips" id="creatorChips"></div>
     </div>
-    <div class="vonly">
+    <p class="hint vonly" id="sceneNote" hidden>Place, camera and framing are copied from your moves video (step 3).</p>
+    <div class="vonly" id="sceneBox">
     <label for="filming">Who's filming?</label>
     <select id="filming"><option value="friend">Her friend filming her (Christmas market)</option><option value="mirror">Mirror selfie indoors (her phone covers her face)</option></select>
     <div id="friendFaceBox" hidden>
@@ -160,6 +161,8 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
         <select id="mvEngine" aria-label="Move-copy quality"><option value="kling-2.6|720p">Kling 2.6 · 720p (12.6 credits/s)</option><option value="kling-3.0|720p">Kling 3.0 · 720p (22.7 credits/s)</option><option value="kling-2.6|1080p">Kling 2.6 · 1080p (20.2 credits/s)</option></select>
         <button class="btn ghost" id="mvClear" type="button">Remove video</button>
       </div>
+      <label for="mvScene">Where should it be?</label>
+      <select id="mvScene"><option value="same">Same kind of place as the video (recommended)</option><option value="mine">Use my “Where?” setting from step 2</option></select>
       <p class="hint" id="mvInfo"></p>
     </div>
     <div id="moveTextBox">
@@ -377,8 +380,22 @@ function poseLine(R) {
   if (!R.pose) return '';
   return `MOST IMPORTANT: ${R.pose} is the pose guide. She must be in exactly the same body pose as the person in it: same stance and leg positions, same weight shift, same arm and hand positions, same head angle, facing the same direction, at the same camera angle, distance and full framing, so a video can continue from this exact pose. If that person holds a phone up in front of their face, she holds her phone up in front of her face in exactly the same way, hiding her face. Copy only the pose, never that person's face, hair, clothes or the place.`;
 }
+const copyScene = () => !!(moveVid && moveVid.frame && $('mvScene').value === 'same');
 function imagePrompt(nRefs, hasChar, o = {}) {
   const R = refPlan(nRefs, hasChar);
+  const outfit0 = $('outfit').value.trim() || 'the outfit';
+  if (copyScene()) return [
+    'Vertical 9:16 photo that looks like the first frame of a real, casual TikTok try-on video filmed on a phone.',
+    `MOST IMPORTANT: copy ${R.pose} (the first frame of the video to recreate): exactly the same body pose, stance, arm and hand positions, head angle and the direction she faces; exactly the same camera position, height, angle, distance and framing; the same kind of place, room layout, background, lighting and time of day, but with slightly different furniture, decor and colours so it is clearly a new video. Copy only the pose and the scene, never that person's face, hair or clothes, and never any text or captions on it.`,
+    hasChar ? `The woman must be exactly the same woman as in ${R.char}: identical face, hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : `The woman is ${$('creator').value.trim()}.`,
+    `She is wearing ${outfit0}.`,
+    nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    'Do not add any design details that are not in the outfit description or reference photos.',
+    'She has exactly two arms and two hands.',
+    'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, natural lighting, mild phone-camera noise.',
+    NO_BLUR, ONE_PHOTO,
+    'No text, no captions, no logos, no watermark.',
+  ].filter(Boolean).join(' ');
   const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
   if (friendMode()) return [
@@ -707,6 +724,8 @@ let moveVid = null; // { url, dur }
 const MV_RATE = { 'kling-2.6|720p': 12.6, 'kling-3.0|720p': 22.7, 'kling-2.6|1080p': 20.2 };
 function mvCost() { return moveVid ? Math.round(Math.min(30, moveVid.dur) * (MV_RATE[$('mvEngine').value] || 12.6)) : 0; }
 function mvRefresh() {
+  const cs = copyScene();
+  $('sceneBox').hidden = cs; $('sceneNote').hidden = !cs;
   try { update(); } catch {}
   $('mvBox').hidden = !moveVid; $('moveTextBox').hidden = !!moveVid;
   $('model').disabled = !!moveVid;
@@ -741,11 +760,12 @@ $('mvFile').onchange = async () => {
 };
 $('mvClear').onclick = () => { moveVid = null; $('mvTxt').textContent = 'Tap to choose a video whose moves you want copied'; mvRefresh(); };
 $('mvEngine').onchange = mvRefresh;
+$('mvScene').onchange = mvRefresh;
 function motionPrompt() {
   const outfit = $('outfit').value.trim() || 'the outfit';
   return [
     `A woman wearing ${outfit}, copying the movements and timing of the reference video naturally, like a real phone video.`,
-    friendMode() ? friendFaceRule(true) : 'Her phone stays directly in front of her face the whole time, so her face is never visible.',
+    copyScene() ? 'Her face stays exactly the same as in the photo throughout.' : friendMode() ? friendFaceRule(true) : 'Her phone stays directly in front of her face the whole time, so her face is never visible.',
     'Keep her clothes, the place and the lighting exactly as in the photo, with the background sharp and in focus.',
     'She has exactly two arms and two hands at all times; no extra or duplicated limbs.',
   ].join(' ');
