@@ -129,10 +129,12 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <textarea id="creator" rows="2">a glamorous woman in her mid 20s with long glossy dark brown hair with a middle part, sun-kissed tanned skin, full glam makeup with glossy nude lips and defined brows, small gold hoop earrings, thin gold rings and almond nails</textarea>
     <div class="chips" id="creatorChips"></div>
     </div>
-    <p class="hint vonly" id="sceneNote" hidden>Place, camera and framing are copied from your moves video (step 3).</p>
-    <div class="vonly" id="sceneBox">
+    <div class="vonly">
     <label for="filming">Who's filming?</label>
-    <select id="filming"><option value="friend">Her friend filming her (Christmas market)</option><option value="mirror">Mirror selfie indoors (her phone covers her face)</option></select>
+    <select id="filming"><option value="friend">Her friend filming her (Christmas market)</option><option value="mirror">Mirror selfie indoors (her phone covers her face)</option><option value="video">Copy it from my moves video (same place, camera and moves)</option></select>
+    <p class="hint" id="sceneNote" hidden></p>
+    </div>
+    <div class="vonly" id="sceneBox">
     <div id="friendFaceBox" hidden>
       <label for="friendFace">Her face</label>
       <select id="friendFace"><option value="away">Mostly hidden (looking away, hair across her face)</option><option value="visible">Visible</option></select>
@@ -161,8 +163,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
         <select id="mvEngine" aria-label="Move-copy quality"><option value="kling-2.6|720p">Kling 2.6 · 720p (12.6 credits/s)</option><option value="kling-3.0|720p">Kling 3.0 · 720p (22.7 credits/s)</option><option value="kling-2.6|1080p">Kling 2.6 · 1080p (20.2 credits/s)</option></select>
         <button class="btn ghost" id="mvClear" type="button">Remove video</button>
       </div>
-      <label for="mvScene">Where should it be?</label>
-      <select id="mvScene"><option value="same">Same kind of place as the video (recommended)</option><option value="mine">Use my “Where?” setting from step 2</option></select>
+
       <p class="hint" id="mvInfo"></p>
     </div>
     <div id="moveTextBox">
@@ -345,6 +346,11 @@ function renderModeChips() {
 }
 renderModeChips();
 $('filming').onchange = () => {
+  if ($('filming').value === 'video') {
+    mvRefresh();
+    if (!moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('mvDrop').focus(); }
+    return;
+  }
   const f = friendMode();
   $('friendFaceBox').hidden = !f;
   $('settingLabel').textContent = f ? 'Where?' : 'Which mirror?';
@@ -380,7 +386,7 @@ function poseLine(R) {
   if (!R.pose) return '';
   return `MOST IMPORTANT: ${R.pose} is the pose guide. She must be in exactly the same body pose as the person in it: same stance and leg positions, same weight shift, same arm and hand positions, same head angle, facing the same direction, at the same camera angle, distance and full framing, so a video can continue from this exact pose. If that person holds a phone up in front of their face, she holds her phone up in front of her face in exactly the same way, hiding her face. Copy only the pose, never that person's face, hair, clothes or the place.`;
 }
-const copyScene = () => !!(moveVid && moveVid.frame && $('mvScene').value === 'same');
+const copyScene = () => !!(moveVid && moveVid.frame && $('filming').value === 'video');
 function imagePrompt(nRefs, hasChar, o = {}) {
   const R = refPlan(nRefs, hasChar);
   const outfit0 = $('outfit').value.trim() || 'the outfit';
@@ -706,6 +712,7 @@ renderChars();
 $('genImg').onclick = async () => {
   const n = +$('count').value; const prompt = $('imgPrompt').value.trim();
   if (!prompt) return toast('Describe the outfit first');
+  if ($('filming').value === 'video' && !moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Upload the video to copy first (step 3), or change “Who’s filming?”'); }
   $('genImg').disabled = true; setTimeout(() => $('genImg').disabled = false, 3000);
   for (let i = 0; i < n; i++) {
     const el = card($('photos'), 'Making photo… ~30s');
@@ -724,8 +731,10 @@ let moveVid = null; // { url, dur }
 const MV_RATE = { 'kling-2.6|720p': 12.6, 'kling-3.0|720p': 22.7, 'kling-2.6|1080p': 20.2 };
 function mvCost() { return moveVid ? Math.round(Math.min(30, moveVid.dur) * (MV_RATE[$('mvEngine').value] || 12.6)) : 0; }
 function mvRefresh() {
-  const cs = copyScene();
-  $('sceneBox').hidden = cs; $('sceneNote').hidden = !cs;
+  const vidMode = $('filming').value === 'video', cs = copyScene();
+  $('sceneBox').hidden = vidMode;
+  $('sceneNote').hidden = !vidMode;
+  $('sceneNote').textContent = cs ? 'Place, camera, framing and starting pose are copied from your moves video (step 3).' : 'Now upload the video to copy in step 3 below (Copy the moves from a video).';
   try { update(); } catch {}
   $('mvBox').hidden = !moveVid; $('moveTextBox').hidden = !!moveVid;
   $('model').disabled = !!moveVid;
@@ -755,12 +764,12 @@ $('mvFile').onchange = async () => {
     moveVid = { url: j.url, dur, frame };
     $('mvPreview').src = URL.createObjectURL(f);
     $('mvTxt').textContent = `${f.name}: moves will be copied. Tap to change.`;
+    if ($('filming').value !== 'video') $('filming').value = 'video';
   } catch (e) { moveVid = null; $('mvTxt').textContent = 'Upload failed: ' + e.message; }
   mvRefresh();
 };
-$('mvClear').onclick = () => { moveVid = null; $('mvTxt').textContent = 'Tap to choose a video whose moves you want copied'; mvRefresh(); };
+$('mvClear').onclick = () => { moveVid = null; $('mvTxt').textContent = 'Tap to choose a video whose moves you want copied'; if ($('filming').value === 'video') { $('filming').value = 'friend'; $('filming').onchange(); } mvRefresh(); };
 $('mvEngine').onchange = mvRefresh;
-$('mvScene').onchange = mvRefresh;
 function motionPrompt() {
   const outfit = $('outfit').value.trim() || 'the outfit';
   return [
@@ -839,6 +848,7 @@ $('genBatch').onclick = () => {
   const S = modeSettings().filter(s => curSel().settings.has(s[0])), M = modeMoves().filter(m => curSel().moves.has(m[0]));
   if (!S.length || !M.length) return toast('Turn on at least one mirror and one movement');
   if (!$('outfit').value.trim()) return toast('Describe the outfit first');
+  if ($('filming').value === 'video' && !moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Upload the video to copy first (step 3), or change “Who’s filming?”'); }
   const n = +$('bCount').value, model = $('model').value;
   const imageUrls = [...poseUrls(), ...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])];
   $('genBatch').disabled = true; setTimeout(() => $('genBatch').disabled = false, 5000);
