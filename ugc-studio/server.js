@@ -371,7 +371,8 @@ http.createServer(async (req, res) => {
     // Static files
     const file = path.join(PUB, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
     if (!file.startsWith(PUB) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    const ext = path.extname(file);
+    res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': ['.html', '.js', '.json', ''].includes(ext) ? 'no-cache' : 'public, max-age=86400' }); // always check for a new version of the app
     fs.createReadStream(file).pipe(res);
   } catch (e) {
     send(res, 500, { error: e.message || 'Server error' });
