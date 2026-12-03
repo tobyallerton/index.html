@@ -86,6 +86,7 @@ function startPrompt(nProd, hasChar) {
     p.kind === 'clothing'
       ? `She is wearing ${p.outfit}${nProd ? `, exactly matching the clothing in ${prodRef}: same colours, fabric, cut and details` : ''}. Do not add design details that are not there.`
       : `In place of whatever product the person in the first photo shows, she holds or shows ${p.outfit}${nProd ? `, exactly matching the product in ${prodRef}: same shape, colours, packaging, label and logo text` : ''}, in the same way and at a realistic size.`,
+    nProd > 1 && U.hasBack && U.hasBack() ? 'The last of the product reference photos shows the BACK of the product: use it only for how the back looks.' : '',
     'If the first photo is a mirror selfie, her phone is held directly in front of her face and completely covers it (eyes, nose and mouth hidden), even if the reference photos show her face.',
     'Natural light and real textures, not airbrushed. No text, captions, stickers, interface elements, watermarks or other brand logos.',
     'One single photo: not a collage, grid or split screen. If a reference photo shows several colours or versions of the product, use only the one described. Nobody else in the photo wears the product or any of its other colour versions; other people wear ordinary, different clothes.',

@@ -49,6 +49,7 @@ body[data-tab=slides] .vonly,body[data-tab=recreate] .vonly{display:none!importa
 .fthumb{width:54px;height:72px;border-radius:8px;background:#e9e7e2;display:grid;place-items:center;overflow:hidden;flex:none;color:var(--mute);font-size:20px}.fthumb img{width:100%;height:100%;object-fit:cover}
 .finfo{display:flex;flex-direction:column;gap:2px;font-size:14px;padding-right:28px}.finfo span{color:var(--mute);font-size:13px}.finfo small{color:var(--mute);font-size:12px}
 .fhead{font-size:13px;font-weight:600;margin-top:6px}.fhead span{color:var(--mute);font-weight:400}.finfo a{font-size:12px;color:var(--acc);width:max-content}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.slot{position:relative;aspect-ratio:3/4;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;cursor:pointer;overflow:hidden;background:#faf9f7;font-weight:600;color:var(--mute)}.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.slot.has span{position:absolute;bottom:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:6px}.slot .sx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer}
 .prods{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:6px}
 .prod{flex:0 0 150px;scroll-snap-align:start;border:2px solid var(--line);border-radius:12px;background:#faf9f7;padding:0;font:inherit;text-align:left;cursor:pointer;overflow:hidden;color:var(--ink)}
 .prod.on{border-color:var(--acc)}.prod img{width:100%;height:150px;object-fit:cover;display:block;background:#fff}
@@ -105,10 +106,18 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <label for="outfit"><span id="descLabel">Describe the outfit</span> <span class="hint" id="descHint">colour, fabric, cut</span></label>
     <textarea id="outfit" rows="2">a hot pink ribbed long-sleeve zip-front crop top with matching high-waisted flared trousers and nude sandals</textarea>
     <div id="backBox">
-    <label for="back">Back of the outfit <span class="hint">the AI can't see the back, so say what it looks like</span></label>
+    <label for="back">Back of the outfit <span class="hint">filled in automatically when you add a back photo, or type it</span></label>
     <input type="text" id="back" value="plain and closed, the same fabric and colour as the front, with no cut-outs or openings">
     </div>
-    <label><span id="photosLabel">Clothing photos</span> <span class="hint">up to 4: product shots, flat lays or worn</span></label>
+    <label><span id="photosLabel">Clothing photos</span> <span class="hint">the AI copies these exactly</span></label>
+    <div class="slots">
+      <div class="slot" id="frontSlot" tabindex="0" role="button" aria-label="Add front photo"><img alt="" hidden><span>+ Front</span><button type="button" class="sx" hidden aria-label="Remove front photo">×</button></div>
+      <div class="slot" id="backSlot" tabindex="0" role="button" aria-label="Add back photo"><img alt="" hidden><span>+ Back</span><button type="button" class="sx" hidden aria-label="Remove back photo">×</button></div>
+    </div>
+    <input type="file" id="frontFile" accept="image/png,image/jpeg,image/webp" hidden>
+    <input type="file" id="backFile" accept="image/png,image/jpeg,image/webp" hidden>
+    <p class="hint" id="backStatus">Add a back photo so turns and back views are copied, not guessed.</p>
+    <label>More photos <span class="hint">optional: worn, close-ups, details (up to 2)</span></label>
     <div class="drop" id="drop" tabindex="0" role="button"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E"><div class="hint" id="dropTxt">Tap to add photos of the clothes. The AI copies these exactly.</div></div>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
     <div class="thumbs" id="thumbs"></div>
@@ -377,9 +386,13 @@ function refPlan(nRefs, hasChar) {
   let i = 1; const one = nRefs + (hasChar ? 1 : 0) + (hasPose ? 1 : 0) === 1;
   const name = (a, b) => one ? 'the reference photo' : a === b ? `reference photo ${a}` : `reference photos ${a} to ${b}`;
   const pose = hasPose ? name(i, i) : ''; if (hasPose) i++;
-  const clothes = nRefs ? name(i, i + nRefs - 1) : ''; i += nRefs;
+  const clothes = nRefs ? name(i, i + nRefs - 1) : '';
+  const back = hasBack() && nRefs > 1 ? name(i + nRefs - 1, i + nRefs - 1) : ''; i += nRefs;
   const char = hasChar ? name(i, i) : '';
-  return { clothes, char, pose };
+  return { clothes, char, pose, back };
+}
+function backLine(R) {
+  return R.back ? `${cap(R.back)} shows the BACK of the product: whenever her back or side is visible it must look exactly like that photo, and do not show the back unless the pose turns her away.` : '';
 }
 const poseUrls = () => (moveVid && moveVid.frame ? [moveVid.frame] : []);
 function poseLine(R) {
@@ -396,6 +409,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     hasChar ? `The woman must be exactly the same woman as in ${R.char}: identical face, hair colour and style, skin tone and body shape. From that photo copy only the woman herself, not her clothes, pose or background.` : `The woman is ${$('creator').value.trim()}.`,
     `She is wearing ${outfit0}.`,
     nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    backLine(R),
     'Do not add any design details that are not in the outfit description or reference photos.',
     'She has exactly two arms and two hands.',
     'Real casual photo, not a photoshoot: natural skin and body proportions, realistic fabric creases, natural lighting, mild phone-camera noise.',
@@ -412,6 +426,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     R.pose ? '' : friendFaceRule(false),
     `She is wearing ${outfit}.`,
     nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    backLine(R),
     'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
     R.pose ? 'Framing: the same as the pose guide, the outfit clearly in focus.' : `Framing: ${framingText()}, the outfit clearly in focus. The background and the people in it are sharp and in focus too, like a normal phone photo, not blurred.`,
     moveVid && moveVid.frame ? 'She has exactly two arms and two hands.' : 'Natural candid pose, mid-moment, not stiff. She has exactly two arms and two hands.',
@@ -429,6 +444,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
     'She holds her phone, in a phone case, directly in front of her face with one hand to photograph her reflection. Her face must NOT be visible: the phone completely covers her face from eyebrows to chin, so her eyes, nose and mouth are hidden behind it, and only her hair, the top of her forehead and her ears show. Never hold the phone beside her face.',
     `She is wearing ${outfit}.`,
     nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, buttons, zips and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    backLine(R),
     'Do not add any design details that are not in the outfit description or reference photos: no extra cut-outs, holes, slits, straps, lace-up details, bows, buttons, logos or prints.',
     R.pose ? 'Framing: the same as the pose guide.' : `Framing: ${$('framing').value}.`,
     moveVid && moveVid.frame ? '' : 'Relaxed natural stance, weight on one leg, free hand resting naturally.',
@@ -472,7 +488,11 @@ function videoPrompt(o = {}) {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 let edited = { img: false, vid: false };
-let refs = []; // {url, preview}
+let refs = []; // {url, preview, role: 'front' | 'extra' | 'back'}
+const ORDER = { front: 0, extra: 1, back: 2 };
+const sortedRefs = () => [...refs].sort((a, b) => (ORDER[a.role || 'extra'] - ORDER[b.role || 'extra']));
+const refUrls = () => sortedRefs().map(r => r.url);
+const hasBack = () => refs.some(r => r.role === 'back');
 let charUrl = '';
 function update() {
   if (typeof batchInfo === 'function') try { batchInfo(); } catch {}
@@ -506,29 +526,73 @@ async function poll(kind, id, every = 6000) {
 async function credits() { try { $('credits').textContent = `kie.ai credits: ${Math.round((await api('/api/credits')).credits).toLocaleString()}`; } catch {} }
 
 // ---- Clothing photo uploads ----
+function renderSlots() {
+  for (const role of ['front', 'back']) {
+    const el = $(role + 'Slot'), r = refs.find(x => x.role === role);
+    const img = el.querySelector('img'), lab = el.querySelector('span'), x = el.querySelector('.sx');
+    el.classList.toggle('has', !!r); img.hidden = !r; x.hidden = !r;
+    if (r) img.src = r.preview;
+    lab.textContent = r ? (role === 'front' ? 'Front' : 'Back') : (role === 'front' ? '+ Front' : '+ Back');
+  }
+}
 function renderThumbs() {
+  renderSlots();
   const box = $('thumbs'); box.innerHTML = '';
   refs.forEach((r, i) => {
+    if (r.role === 'front' || r.role === 'back') return;
     const f = document.createElement('figure'); const img = document.createElement('img'); img.src = r.preview; img.alt = 'Clothing photo ' + (i + 1);
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove photo');
     x.onclick = () => { refs.splice(i, 1); renderThumbs(); update(); };
     f.append(img, x); box.appendChild(f);
   });
-  $('dropTxt').textContent = refs.length ? `${refs.length} of 4 photos added. Tap to add more.` : 'Tap to add photos of it. The AI copies these exactly.';
+  const extras = refs.filter(r => r.role !== 'front' && r.role !== 'back').length;
+  $('dropTxt').textContent = extras ? `${extras} of 2 extra photos added. Tap to add more.` : 'Tap to add more photos (optional).';
 }
 $('drop').onclick = () => $('file').click();
 $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
 $('file').onchange = async () => {
-  const files = [...$('file').files].slice(0, 4 - refs.length); $('file').value = '';
-  if (!files.length) return toast('Maximum 4 photos');
+  const extras = refs.filter(r => r.role !== 'front' && r.role !== 'back').length;
+  const files = [...$('file').files].slice(0, 2 - extras); $('file').value = '';
+  if (!files.length) return toast('Maximum 2 extra photos');
   $('dropTxt').textContent = 'Uploading…';
   for (const f of files) {
     const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
-    try { refs.push({ url: (await api('/api/upload', { dataUrl, fileName: f.name })).url, preview: dataUrl }); }
+    try { refs.push({ url: (await api('/api/upload', { dataUrl, fileName: f.name })).url, preview: dataUrl, role: 'extra' }); }
     catch (e) { toast('Upload failed: ' + e.message); }
   }
   renderThumbs(); update();
 };
+// Front and back slots
+async function setSlot(role, file) {
+  const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+  const el = $(role + 'Slot'); el.querySelector('span').textContent = 'Uploading…';
+  try {
+    const url = (await api('/api/upload', { dataUrl, fileName: file.name })).url;
+    refs = refs.filter(r => r.role !== role); refs.push({ url, preview: dataUrl, role });
+    if (role === 'back') describeBack(url);
+  } catch (e) { toast('Upload failed: ' + e.message); }
+  renderThumbs(); update();
+}
+// Let the AI write the "Back of the outfit" line from the back photo
+async function describeBack(url) {
+  if ($('kind').value !== 'clothing') { $('backStatus').textContent = 'Back photo added: the AI copies the back from it.'; return; }
+  $('backStatus').textContent = 'Reading the back photo…';
+  try {
+    const r = (await api('/api/ai', { prompt: 'This photo shows the BACK of a clothing product. Return JSON only, no markdown: {"back": "one short phrase describing exactly what the back looks like for an image model, e.g. plain and closed with a centre seam, a low scoop back with a bow tie, two patch pockets, a hood with a drawstring. Mention colour only if it differs from the front."}', imageUrls: [url] })).result;
+    if (r && r.back) { $('back').value = r.back; $('backStatus').textContent = 'Back photo added: “Back of the outfit” was filled in from it.'; update(); }
+  } catch { $('backStatus').textContent = 'Back photo added (describe the back below if you like).'; }
+}
+for (const role of ['front', 'back']) {
+  const el = $(role + 'Slot'), inp = $(role + 'File');
+  el.onclick = e => { if (e.target.classList.contains('sx')) return; inp.click(); };
+  el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };
+  inp.onchange = () => { const f = inp.files[0]; inp.value = ''; if (f) setSlot(role, f); };
+  el.querySelector('.sx').onclick = () => {
+    refs = refs.filter(r => r.role !== role);
+    if (role === 'back') $('backStatus').textContent = 'Add a back photo so turns and back views are copied, not guessed.';
+    renderThumbs(); update();
+  };
+}
 
 // ---- Product type ----
 function applyKind() {
@@ -568,7 +632,7 @@ function renderProducts() {
       try {
         const blob = await (await fetch(p.image)).blob();
         const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
-        refs.push({ url: (await api('/api/upload', { dataUrl, fileName: p.id + '.jpg' })).url, preview: dataUrl });
+        refs.push({ url: (await api('/api/upload', { dataUrl, fileName: p.id + '.jpg' })).url, preview: dataUrl, role: 'front' });
       } catch (e) { toast('Could not add the product photo: ' + e.message); }
       renderThumbs(); update();
       toast(`Using ${p.name}. Add more photos of it for better accuracy.`);
@@ -718,7 +782,7 @@ $('genImg').onclick = async () => {
     const el = card($('photos'), 'Making photo… ~30s');
     (async () => {
       try {
-        const { taskId } = await api('/api/image', { prompt, imageUrls: [...poseUrls(), ...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])] });
+        const { taskId } = await api('/api/image', { prompt, imageUrls: [...poseUrls(), ...refUrls(), ...(charUrl ? [charUrl] : [])] });
         const url = await poll('image', taskId, 4000);
         const r = await keep('photo', url); showPhoto(el, r.url, r.id); credits();
       } catch (e) { fail(el, e.message); }
@@ -850,7 +914,7 @@ $('genBatch').onclick = () => {
   if (!$('outfit').value.trim()) return toast('Describe the outfit first');
   if ($('filming').value === 'video' && !moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Upload the video to copy first (step 3), or change “Who’s filming?”'); }
   const n = +$('bCount').value, model = $('model').value;
-  const imageUrls = [...poseUrls(), ...refs.map(r => r.url), ...(charUrl ? [charUrl] : [])];
+  const imageUrls = [...poseUrls(), ...refUrls(), ...(charUrl ? [charUrl] : [])];
   $('genBatch').disabled = true; setTimeout(() => $('genBatch').disabled = false, 5000);
   batchDone = []; $('batch').innerHTML = ''; batchProgress(n);
   for (let i = 0; i < n; i++) {
@@ -892,7 +956,7 @@ try { const t = localStorage.getItem('ugc-tab'); if (t && t !== 'videos') docume
 // Shared with slides.js
 window.UGC = {
   api, poll, toast, credits, card, fail, showVideo, keep,
-  refs: () => refs.map(r => r.url),
+  refs: refUrls, hasBack,
   charUrl: () => charUrl,
   product: () => ({ kind: $('kind').value, outfit: $('outfit').value.trim(), back: $('kind').value === 'clothing' ? $('back').value.trim() : '', creator: $('creator').value.trim() }),
 };
