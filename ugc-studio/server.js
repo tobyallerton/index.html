@@ -39,7 +39,7 @@ const sessions = new Set(db.sessions);
 const newId = () => crypto.randomBytes(12).toString('hex');
 const pub = r => ({ ...r, url: '/files/' + r.file });
 const localFile = u => {
-  const m = /^\/files\/([a-f0-9]+\.(jpg|png|webp|mp4|mov))$/.exec(u || '');
+  const m = /^\/files\/([a-f0-9]+(?:-ref)?\.(jpg|png|webp|mp4|mov))$/.exec(u || '');
   return m && fs.existsSync(path.join(FILES, m[1])) ? path.join(FILES, m[1]) : null;
 };
 
@@ -53,6 +53,19 @@ async function keepFile(src, ext) {
   const name = `${newId()}.${ext}`;
   fs.writeFileSync(path.join(FILES, name), Buffer.from(await r.arrayBuffer()));
   return name;
+}
+
+// Seedance takes reference videos of 2-15 s at 480p/720p: re-encode a copy that fits (returns a /files URL)
+function trimTo15(file) {
+  return new Promise(resolve => {
+    const base = '/files/' + path.basename(file);
+    const out = file.replace(/\.(mp4|mov)$/, '-ref.mp4');
+    if (fs.existsSync(out)) return resolve('/files/' + path.basename(out));
+    const f = spawn('ffmpeg', ['-v', 'error', '-y', '-i', file, '-t', '14.9', '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+      '-vf', "scale='if(gt(iw,ih),min(1280,iw),min(720,iw))':-2", '-c:a', 'aac', out]);
+    f.on('error', () => resolve(base)); // no ffmpeg: send the original
+    f.on('close', code => resolve(code === 0 && fs.existsSync(out) ? '/files/' + path.basename(out) : base));
+  });
 }
 
 // Models need a public URL: upload our stored copy to kie.ai temp storage (cached for a day)
@@ -259,7 +272,7 @@ const routes = {
       duration: Math.min(15, Math.max(4, Math.round(+duration) || 10)),
       generate_audio: !!audio,
     };
-    if (video && localFile(video)) input.reference_video_urls = [await toKieUrl(video)];
+    if (video && localFile(video)) input.reference_video_urls = [await toKieUrl(await trimTo15(localFile(video)))];
     if (!input.reference_image_urls.length) delete input.reference_image_urls;
     const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify({ model: `bytedance/${model}`, input }) });
     console.log(`seedance task ${d.taskId} (${model} ${input.resolution} ${input.duration}s${input.reference_video_urls ? ' +video' : ''})`);
