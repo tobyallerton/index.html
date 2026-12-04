@@ -277,6 +277,9 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <p class="hint" id="rcWarn" style="color:var(--acc)"></p>
     <div id="rcRemakeBox">
       <button class="btn dark" id="rcWrite" type="button">1 · Write the remake prompt (AI watches the video, &lt;1p)</button>
+      <label for="rcScene">Change the setting <span class="hint">optional, so it looks different from the original</span></label>
+      <input type="text" id="rcScene" placeholder="e.g. a cosy kitchen counter at night with fairy lights">
+      <div class="chips" id="rcSceneChips"></div>
       <label for="rcPrompt">Remake prompt <span class="hint">edit anything you like before making the video</span></label>
       <textarea id="rcPrompt" rows="9" placeholder="Press “Write the remake prompt” above, or write your own shot-by-shot prompt."></textarea>
       <div class="row" style="margin-top:8px">
