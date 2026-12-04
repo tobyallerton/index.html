@@ -543,6 +543,22 @@ async function poll(kind, id, every = 6000) {
 async function credits() { try { $('credits').textContent = `kie.ai credits: ${Math.round((await api('/api/credits')).credits).toLocaleString()}`; } catch {} }
 
 // ---- Clothing photo uploads ----
+// Make every photo acceptable to all the models: at least 640 px on the short side, aspect ratio between 1:2.4 and 2.4:1.
+async function prepImage(file) {
+  const src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('This image cannot be read')); i.src = src; });
+  let w = img.naturalWidth, hgt = img.naturalHeight;
+  const small = Math.min(w, hgt) < 640, ratio = w / hgt, extreme = ratio > 2.4 || ratio < 1 / 2.4;
+  if (!small && !extreme) return { dataUrl: src, small: false };
+  const s = small ? 640 / Math.min(w, hgt) : 1;
+  const dw = Math.round(w * s), dh = Math.round(hgt * s);
+  let cw = dw, ch = dh;
+  if (dw / dh > 2.4) ch = Math.ceil(dw / 2.4); else if (dw / dh < 1 / 2.4) cw = Math.ceil(dh / 2.4);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  return { dataUrl: c.toDataURL('image/jpeg', 0.92), small };
+}
 function renderSlots() {
   for (const role of ['front', 'back']) {
     const el = $(role + 'Slot'), r = refs.find(x => x.role === role);
@@ -573,18 +589,22 @@ $('file').onchange = async () => {
   if (!files.length) return toast('Maximum 2 extra photos');
   $('dropTxt').textContent = 'Uploading…';
   for (const f of files) {
-    const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
-    try { refs.push({ url: (await api('/api/upload', { dataUrl, fileName: f.name })).url, preview: dataUrl, role: 'extra' }); }
+    let dataUrl, small;
+    try { ({ dataUrl, small } = await prepImage(f)); } catch (e) { toast(e.message); continue; }
+    if (small) toast('That photo is small, so it was enlarged. A bigger screenshot gives sharper product detail.');
+    try { refs.push({ url: (await api('/api/upload', { dataUrl, fileName: f.name.replace(/\.\w+$/, '') + '.jpg' })).url, preview: dataUrl, role: 'extra' }); }
     catch (e) { toast('Upload failed: ' + e.message); }
   }
   renderThumbs(); update();
 };
 // Front and back slots
 async function setSlot(role, file) {
-  const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
+  let dataUrl, small;
+  try { ({ dataUrl, small } = await prepImage(file)); } catch (e) { return toast(e.message); }
+  if (small) toast('That photo is small, so it was enlarged. A bigger screenshot gives sharper product detail.');
   const el = $(role + 'Slot'); el.querySelector('span').textContent = 'Uploading…';
   try {
-    const url = (await api('/api/upload', { dataUrl, fileName: file.name })).url;
+    const url = (await api('/api/upload', { dataUrl, fileName: file.name.replace(/\.\w+$/, '') + '.jpg' })).url;
     refs = refs.filter(r => r.role !== role); refs.push({ url, preview: dataUrl, role });
     if (role === 'back') describeBack(url);
   } catch (e) { toast('Upload failed: ' + e.message); }
@@ -680,6 +700,7 @@ function card(container, label) {
 }
 function friendly(msg) {
   if (/public figure|celebrit|real person|likeness/i.test(msg)) return 'Blocked by Google: the photo looks too much like a famous or real person. Use a photo where her face is hidden (phone in front of her face, or "Her face: Mostly hidden"), or give your character a new look with "Change her look". Never use photos of real people. Blocked videos are not charged.';
+  if (/at least \d+ ?px|width to be|height to be|aspect ratio/i.test(msg)) return 'One of your photos is too small or an odd shape for this model. Remove it and add a bigger screenshot (open the listing photo full screen first). Photos you add now are fixed automatically. Failed videos are not charged.';
   if (/no valid character|character.*detect/i.test(msg)) return 'No person was found in the video. For product-only or hands-only videos, use “Swap the product”. Failed videos are not charged.';
   return msg;
 }
