@@ -279,6 +279,30 @@ const routes = {
     send(res, 200, { taskId: d.taskId });
   },
 
+  // British voiceover (ElevenLabs)
+  'POST /api/tts': async (req, res) => {
+    const { text, voice, speed = 1 } = await readBody(req);
+    const VOICES = { lily: 'pFZP5JQG7iQjIQuC4Bku', alice: 'Xb7hH8MSUJpSbSDYk0k2' };
+    if (!text || !VOICES[voice]) return send(res, 400, { error: 'Missing script or voice' });
+    const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify({
+      model: 'elevenlabs/text-to-speech-multilingual-v2',
+      input: { text: String(text).slice(0, 5000), voice: VOICES[voice], stability: 0.35, similarity_boost: 0.75, style: 0.45, speed: Math.min(1.2, Math.max(0.7, +speed || 1)) },
+    }) });
+    console.log(`tts task ${d.taskId}`);
+    send(res, 200, { taskId: d.taskId });
+  },
+  // Lip-sync talking video from a photo + voiceover (Kling AI Avatar, up to 5 min)
+  'POST /api/avatar': async (req, res) => {
+    const { image, audio, prompt = '', quality = '720p' } = await readBody(req);
+    if (!image || !/^https:\/\//.test(audio || '')) return send(res, 400, { error: 'Missing photo or voiceover' });
+    const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify({
+      model: quality === '1080p' ? 'kling/ai-avatar-pro' : 'kling/ai-avatar-standard',
+      input: { image_url: await toKieUrl(image), audio_url: audio, prompt: String(prompt || 'She talks naturally to the camera.').slice(0, 5000) },
+    }) });
+    console.log(`avatar task ${d.taskId}`);
+    send(res, 200, { taskId: d.taskId });
+  },
+
   // Vision/text AI (Gemini via kie.ai). Returns parsed JSON.
   'POST /api/ai': async (req, res) => {
     const { prompt, imageUrls = [] } = await readBody(req);

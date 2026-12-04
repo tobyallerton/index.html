@@ -17,6 +17,7 @@ const SEED = {
 };
 const LIMITS = { 'wan-edit': [2, 10], happyhorse: [3, 60], 'wan-replace': [3, 30], 'kling-2.6': [3, 30], 'kling-3.0': [3, 30] };
 const QUALITIES = {
+  talk: [['avatar|720p', 'Kling Avatar · 720p (10.1 credits/s)'], ['avatar|1080p', 'Kling Avatar · 1080p (20.2 credits/s)']],
   remake: [['seedance-2-mini|720p', 'Seedance 2.0 Mini · 720p (cheap, good)'], ['seedance-2-mini|480p', 'Seedance 2.0 Mini · 480p (cheapest)'], ['seedance-2-fast|720p', 'Seedance 2.0 Fast · 720p'], ['seedance-2|720p', 'Seedance 2.0 · 720p (best)'], ['seedance-2|1080p', 'Seedance 2.0 · 1080p']],
   copy: [['kling-2.6|720p', 'Kling 2.6 · 720p (cheapest)'], ['kling-2.6|1080p', 'Kling 2.6 · 1080p'], ['kling-3.0|720p', 'Kling 3.0 · 720p (best moves)'], ['kling-3.0|1080p', 'Kling 3.0 · 1080p']],
   product: [['wan-edit|720p', 'Wan 2.7 · 720p (videos up to 10 s)'], ['wan-edit|1080p', 'Wan 2.7 · 1080p (up to 10 s)'], ['happyhorse|720p', 'HappyHorse · 720p (up to 60 s, pricier)'], ['happyhorse|1080p', 'HappyHorse · 1080p (up to 60 s)']],
@@ -27,7 +28,8 @@ const mode = () => document.querySelector('input[name=rcMode]:checked').value;
 function fillQualities() {
   const q = $('rcQuality'); q.innerHTML = '';
   QUALITIES[mode()].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; q.appendChild(o); });
-  $('rcStartBox').hidden = mode() !== 'copy';
+  $('rcStartBox').hidden = !['copy', 'talk'].includes(mode());
+  $('rcTalkBox').hidden = mode() !== 'talk';
   $('rcRemakeBox').hidden = mode() !== 'remake';
   $('rcSwapNote').hidden = mode() !== 'swap';
   $('rcExtraBox').hidden = mode() !== 'product';
@@ -37,7 +39,18 @@ function remakeCost() {
   const [r, rv] = SEED[$('rcQuality').value] || [8.2, 5], d = +$('rcDur').value || 10;
   return Math.round($('rcUseVideo').checked && vid ? rv * (Math.min(15, vid.dur) + d) : r * d);
 }
+const tkSecs = () => Math.max(3, Math.round(($('tkScript').value.trim().split(/\s+/).filter(Boolean).length / 2.6) / (+$('tkSpeed').value || 1)));
 function info() {
+  if (mode() === 'talk') {
+    const secs = tkSecs(), rate = $('rcQuality').value.endsWith('1080p') ? 20.2 : 10.1, chars = $('tkScript').value.length;
+    $('tkLen').textContent = chars ? `${chars} characters · about ${secs} s when read${secs > 300 ? ' (too long: max 5 min)' : ''}` : '';
+    const c = Math.round(secs * rate + chars / 1000 * 12 + (startPhoto ? 0 : 18));
+    $('rcCost').textContent = `≈ ${c} credits (about £${(c * 0.0039).toFixed(2)}) for about ${secs} s`;
+    $('rcWarn').textContent = !vid ? '' : !$('tkScript').value.trim() ? '' : !startPhoto ? 'Make a starting photo (2) and pick one.' : secs > 300 ? 'The script is too long (max about 5 minutes).' : '';
+    $('rcGo').disabled = !$('tkScript').value.trim() || !startPhoto || secs > 300;
+    $('rcGo').textContent = !$('tkScript').value.trim() ? 'Write the script first' : !startPhoto ? 'Make a starting photo first' : '3 · Make talking video';
+    return;
+  }
   if (mode() === 'remake') {
     const c = remakeCost();
     $('rcCost').textContent = `≈ ${c} credits (about £${(c * 0.0039).toFixed(2)}) for a ${$('rcDur').value}-second video`;
@@ -116,6 +129,50 @@ function startPrompt(nProd, hasChar) {
   ].join(' ');
 }
 
+// Talking video: the AI listens and rewrites the script in UK English for your product
+let tkShot = '', tkExpr = '';
+async function writeTalk() {
+  if (!vid) return U.toast('Upload a video first');
+  const p = U.product(); if (!p.outfit) return U.toast('Pick or describe the product on the left first');
+  const b = $('tkWrite'); b.disabled = true; b.textContent = 'Listening to the video… ~30–60 s';
+  const ask = `Watch and listen to this TikTok talking-to-camera video. I will remake it with a different woman, a British voiceover and a lip-sync avatar, to promote my product: ${p.outfit}.
+1. Transcribe exactly what she says.
+2. Rewrite it as my script: the same story, structure, hook, emotion and pacing, about the same length, in natural casual UK English (British words and spelling, e.g. "honestly", "proper", "spots", "moisturiser", "mum"), first person, naturally recommending my product where she talks about hers. Keep the fillers and little pauses that make it sound real (like, honestly..., I'm not even joking). Never mention celebrities or real people by name. Remove lines that only make sense with pictures or cutaways ("this was my skin", "look at this") or reword them so they work in one continuous talking shot. No exact prices, no medical claims, no invented reviews or results. End with a soft line pointing to the orange basket.
+3. Describe the shot (framing, camera angle, setting, lighting) and her expressions and gestures.
+Return JSON only, no markdown: {"script": "...", "shot": "...", "expressions": "..."}`;
+  try {
+    const r = (await U.api('/api/ai', { prompt: ask, imageUrls: [vid.url] })).result;
+    if (!r || !r.script) throw new Error('The AI did not return a script');
+    $('tkScript').value = r.script; tkShot = r.shot || ''; tkExpr = r.expressions || '';
+  } catch (e) { U.toast('Could not write the script: ' + e.message); }
+  b.disabled = false; b.textContent = '1 · Write the UK script again'; info();
+}
+function talkStartPrompt(hasChar) {
+  return [
+    'Recreate the shot in the first reference photo as a new, real-looking vertical phone selfie: the same framing, camera angle and distance, the same pose and head position, the same kind of setting and lighting, but a slightly different room so it is clearly a new video.',
+    hasChar ? 'The woman must be exactly the woman in the last reference photo: identical face, hair, skin tone and body.' : `The woman is a clearly different person from the one in the first photo: ${U.product().creator}.`,
+    'She looks into the camera with a relaxed, natural expression, lips slightly parted as if mid-sentence, face clearly visible and well lit so it can be animated.',
+    'Real casual phone photo, natural skin texture, not airbrushed, everything in focus. No text, captions, stickers or watermarks.',
+  ].join(' ');
+}
+async function makeTalk() {
+  const [, quality] = $('rcQuality').value.split('|');
+  const el = U.card($('rcVideos'), 'Recording the British voiceover…');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('rcGo').disabled = true; setTimeout(info, 4000);
+  const label = t => { const s = el.querySelector('.media span'); if (s) s.textContent = t; };
+  try {
+    const t = await U.api('/api/tts', { text: $('tkScript').value.trim(), voice: $('tkVoice').value, speed: +$('tkSpeed').value });
+    const audio = await U.poll('image', t.taskId, 4000);
+    label('Lip-syncing the video… usually 5–25 min, you can leave this page open');
+    const prompt = `A real casual selfie video: the woman talks naturally to her phone camera, telling a story to her followers. ${tkExpr || 'Expressive face, natural head movements and small hand gestures.'} Keep her face, hair, the room and the lighting exactly as in the photo. Real phone footage, natural blinking, no text.`;
+    const a = await U.api('/api/avatar', { image: startPhoto, audio, prompt, quality });
+    const url = await U.poll('image', a.taskId, 20000);
+    const r = await U.keep('video', url, startPhoto);
+    U.showVideo(el, r.url, startPhoto, r.id); U.credits();
+  } catch (e) { U.fail(el, e.message); }
+}
+
 async function makeStart() {
   if (!vid) return U.toast('Upload a video first');
   const p = U.product(); if (!p.outfit) return U.toast('Pick or describe the product on the left first');
@@ -123,7 +180,10 @@ async function makeStart() {
   const el = U.card($('rcStarts'), 'Making starting photo… ~30s');
   $('rcStartGo').disabled = true; setTimeout(() => $('rcStartGo').disabled = false, 3000);
   try {
-    const { taskId } = await U.api('/api/image', { prompt: startPrompt(prods.length, !!char), imageUrls: [vid.frame, ...prods, ...(char ? [char] : [])] });
+    const talk = mode() === 'talk';
+    const { taskId } = await U.api('/api/image', talk
+      ? { prompt: talkStartPrompt(!!char), imageUrls: [vid.frame, ...(char ? [char] : [])] }
+      : { prompt: startPrompt(prods.length, !!char), imageUrls: [vid.frame, ...prods, ...(char ? [char] : [])] });
     const url = (await U.keep('photo', await U.poll('image', taskId, 4000))).url;
     const m = el.querySelector('.media'); m.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt = 'Starting photo'; m.appendChild(img);
     const acts = el.querySelector('.acts'); acts.innerHTML = '';
@@ -180,6 +240,7 @@ async function makeRemake() {
 
 async function makeVideo() {
   if (mode() === 'remake') return makeRemake();
+  if (mode() === 'talk') return makeTalk();
   if (!vid) return;
   const [engine, quality] = $('rcQuality').value.split('|');
   const p = U.product();
@@ -216,6 +277,11 @@ function init() {
   $('rcStartGo').onclick = makeStart;
   $('rcGo').onclick = makeVideo;
   $('rcWrite').onclick = writeRemake;
+  $('tkWrite').onclick = writeTalk;
+  $('tkScript').addEventListener('input', info);
+  $('tkSpeed').addEventListener('change', info);
+  const sample = () => { $('tkSample').src = 'https://static.aiquickdraw.com/elevenlabs/voice/' + ($('tkVoice').value === 'alice' ? 'Xb7hH8MSUJpSbSDYk0k2' : 'pFZP5JQG7iQjIQuC4Bku') + '.mp3'; };
+  $('tkVoice').addEventListener('change', sample); sample();
   [['Ordinary living room', 'an ordinary, slightly messy UK living room with a fabric sofa, a TV on a unit, a rug and everyday clutter, normal ceiling light'],
    ['Living room at Christmas', 'an ordinary lived-in UK living room at Christmas: a real, slightly uneven Christmas tree with mismatched lights, cards on the shelf, a sofa with throws, normal ceiling light, everyday clutter'],
    ['Kitchen', 'an ordinary home kitchen with a worktop, kettle, toaster and a few things lying around, plain ceiling light'],

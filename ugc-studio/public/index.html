@@ -267,6 +267,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <h2><b>4</b> Recreate it</h2>
     <div class="modes">
       <label><input type="radio" name="rcMode" value="remake" checked><span><b>AI remake: the whole video, shot by shot</b><span class="hint">The AI watches the video and writes a timestamped prompt (every shot, move and camera angle), then Seedance remakes it with your product and character. Up to 15 s, multiple shots. Like the “steal winning videos” method.</span></span></label>
+      <label><input type="radio" name="rcMode" value="talk"><span><b>Talking video with a UK voice</b><span class="hint">For talking-to-camera videos (storytimes, reviews). The AI rewrites what she says for your product in UK English, a British voice reads it, and a new woman lip-syncs it. Up to 5 minutes.</span></span></label>
       <label><input type="radio" name="rcMode" value="copy"><span><b>Your character copies the moves</b><span class="hint">A new starting photo with your character and product in the same shot, then animated with the video's exact moves. Best for remaking a video for your product.</span></span></label>
       <label><input type="radio" name="rcMode" value="product"><span><b>Swap the product (no person needed)</b><span class="hint">Keeps the video exactly (hands, camera moves, timing, room) and replaces the product with yours, from your product photo. For product close-ups, unboxings and demos.</span></span></label>
       <label><input type="radio" name="rcMode" value="swap"><span><b>Swap the person only</b><span class="hint">Keeps the original video (room, items, moves) and replaces the person with your saved character. Cheaper, but the original product stays.</span></span></label>
@@ -290,6 +291,17 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
       <p class="hint" id="rcProdNote"></p>
       <label class="chk"><input type="checkbox" id="rcAudio"> Generate sound <span class="hint">(off = silent, add music in TikTok)</span></label>
       <label class="chk"><input type="checkbox" id="rcHideFace"> Keep her face hidden <span class="hint">(phone in front, or turned away)</span></label>
+    </div>
+    <div id="rcTalkBox" hidden>
+      <button class="btn dark" id="tkWrite" type="button">1 · Write the UK script (AI listens to the video, &lt;1p)</button>
+      <label for="tkScript">Script <span class="hint" id="tkLen"></span></label>
+      <textarea id="tkScript" rows="10" placeholder="Press “Write the UK script”, or type what she should say."></textarea>
+      <div class="row" style="margin-top:8px">
+        <div><label for="tkVoice">British voice</label><select id="tkVoice"><option value="lily">Lily (warm, 20s–30s)</option><option value="alice">Alice (clear, 30s)</option></select></div>
+        <div><label for="tkSpeed">Speed</label><select id="tkSpeed"><option value="1">Normal</option><option value="1.08" selected>A bit faster (TikTok)</option><option value="1.15">Fast</option></select></div>
+      </div>
+      <audio id="tkSample" controls preload="none" style="width:100%;margin-top:8px"></audio>
+      <p class="hint">Voice sample above. Then make a starting photo (2) with the new woman in the same selfie shot.</p>
     </div>
     <div id="rcStartBox">
       <label>Starting photo <span class="hint">uses the product and character on the left</span></label>
