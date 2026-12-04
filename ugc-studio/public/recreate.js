@@ -10,8 +10,14 @@ const RATES = {
   'wan-replace|480p': 6, 'wan-replace|580p': 9.5, 'wan-replace|720p': 12.5,
   'wan-edit|720p': 16, 'wan-edit|1080p': 24, 'happyhorse|720p': 56, 'happyhorse|1080p': 96, // happyhorse bills input + output seconds
 };
+// Seedance per-second credits: [no reference video, with reference video (billed on input + output seconds)]
+const SEED = {
+  'seedance-2-mini|480p': [3.8, 2.4], 'seedance-2-mini|720p': [8.2, 5], 'seedance-2-fast|480p': [11.7, 6.8], 'seedance-2-fast|720p': [24.8, 15],
+  'seedance-2|480p': [19, 11.5], 'seedance-2|720p': [41, 25], 'seedance-2|1080p': [102, 62],
+};
 const LIMITS = { 'wan-edit': [2, 10], happyhorse: [3, 60], 'wan-replace': [3, 30], 'kling-2.6': [3, 30], 'kling-3.0': [3, 30] };
 const QUALITIES = {
+  remake: [['seedance-2-mini|720p', 'Seedance 2.0 Mini · 720p (cheap, good)'], ['seedance-2-mini|480p', 'Seedance 2.0 Mini · 480p (cheapest)'], ['seedance-2-fast|720p', 'Seedance 2.0 Fast · 720p'], ['seedance-2|720p', 'Seedance 2.0 · 720p (best)'], ['seedance-2|1080p', 'Seedance 2.0 · 1080p']],
   copy: [['kling-2.6|720p', 'Kling 2.6 · 720p (cheapest)'], ['kling-2.6|1080p', 'Kling 2.6 · 1080p'], ['kling-3.0|720p', 'Kling 3.0 · 720p (best moves)'], ['kling-3.0|1080p', 'Kling 3.0 · 1080p']],
   product: [['wan-edit|720p', 'Wan 2.7 · 720p (videos up to 10 s)'], ['wan-edit|1080p', 'Wan 2.7 · 1080p (up to 10 s)'], ['happyhorse|720p', 'HappyHorse · 720p (up to 60 s, pricier)'], ['happyhorse|1080p', 'HappyHorse · 1080p (up to 60 s)']],
   swap: [['wan-replace|480p', 'Wan · 480p (cheapest)'], ['wan-replace|580p', 'Wan · 580p'], ['wan-replace|720p', 'Wan · 720p']],
@@ -22,11 +28,27 @@ function fillQualities() {
   const q = $('rcQuality'); q.innerHTML = '';
   QUALITIES[mode()].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; q.appendChild(o); });
   $('rcStartBox').hidden = mode() !== 'copy';
+  $('rcRemakeBox').hidden = mode() !== 'remake';
   $('rcSwapNote').hidden = mode() !== 'swap';
   $('rcExtraBox').hidden = mode() !== 'product';
   info();
 }
+function remakeCost() {
+  const [r, rv] = SEED[$('rcQuality').value] || [8.2, 5], d = +$('rcDur').value || 10;
+  return Math.round($('rcUseVideo').checked && vid ? rv * (Math.min(15, vid.dur) + d) : r * d);
+}
 function info() {
+  if (mode() === 'remake') {
+    const c = remakeCost();
+    $('rcCost').textContent = `≈ ${c} credits (about £${(c * 0.0039).toFixed(2)}) for a ${$('rcDur').value}-second video`;
+    let warn = '';
+    if (!U.refs().length) warn = 'Add product photos on the left (front, back and more) so Seedance copies your product.';
+    if ($('rcUseVideo').checked && vid && vid.dur > 15) warn += (warn ? ' ' : '') + 'Only videos up to 15 s can be given to Seedance: untick “Also give Seedance the original video”, or trim it.';
+    $('rcWarn').textContent = warn;
+    $('rcGo').disabled = !$('rcPrompt').value.trim() || ($('rcUseVideo').checked && (!vid || vid.dur > 15.5));
+    $('rcGo').textContent = $('rcPrompt').value.trim() ? '2 · Make video' : 'Write the remake prompt first';
+    return;
+  }
   const eng = $('rcQuality').value.split('|')[0], [lo, hi] = LIMITS[eng] || [3, 30];
   const rate = RATES[$('rcQuality').value] || 12.6, secs = vid ? Math.min(hi, vid.dur) : 8;
   const start = mode() === 'copy' ? 18 : 0;
@@ -71,6 +93,7 @@ async function onFile(file) {
     const j = await up.json(); if (!up.ok) throw new Error(j.error || 'Upload failed');
     const frame = (await U.api('/api/files', { dataUrl: fr.dataUrl })).url;
     vid = { url: j.url, dur: fr.dur, w: fr.w, h: fr.h, size: file.size, frame };
+    $('rcDur').value = String(Math.min(15, Math.max(4, Math.round(fr.dur))));
     startPhoto = ''; $('rcStarts').innerHTML = '';
     $('rcDropTxt').textContent = `${file.name} · ${fr.dur.toFixed(1)} s · ${(file.size / 1048576).toFixed(1)} MB. Tap to change.`;
   } catch (e) { vid = null; $('rcDropTxt').textContent = 'Upload failed: ' + e.message; }
@@ -110,7 +133,41 @@ async function makeStart() {
   } catch (e) { U.fail(el, e.message); }
 }
 
+// The AI watches the uploaded video and writes a timestamped Seedance prompt for your product
+async function writeRemake() {
+  if (!vid) return U.toast('Upload a video first');
+  const p = U.product(); if (!p.outfit) return U.toast('Pick or describe the product on the left first');
+  const useChar = $('rcRefs').value === 'prod+char' && U.charUrl();
+  const b = $('rcWrite'); b.disabled = true; b.textContent = 'Watching the video… ~30–60 s';
+  const ask = `Watch this TikTok Shop video. I want to recreate it with the AI video model Seedance 2.0 for my own product: ${p.outfit}${p.back ? ' (the back of it: ' + p.back + ')' : ''}. ${p.kind === 'clothing' ? 'It is clothing that is worn.' : 'It is a product that is held, used or shown, not worn.'} Seedance will get reference images of the product${useChar ? ' and a reference image of the woman to use' : ''}.
+Write ONE prompt that recreates this exact video: the same shots in the same order, the same camera positions, angles and moves, the same actions and timing, the same kind of setting, lighting and mood, and the same energy, but with my product instead of theirs${p.kind === 'clothing' ? ' (she wears it)' : ''}. ${useChar ? 'The person is "the woman from the reference images".' : 'Describe the person generically, never a real person\'s identity.'} Refer to the product as "the ${p.kind === 'clothing' ? 'outfit' : 'product'} from the reference images" and describe it clearly once so its details are copied. ${$('rcHideFace').checked ? 'Her face must never be clearly visible: she holds her phone in front of it or faces away in every shot. ' : ''}Keep the whole video at most 15 seconds, compressing the timing if needed, and give timestamps for every shot (e.g. 0-2s: ...). Vertical 9:16, real casual phone-video look. No on-screen text, captions, logos or watermarks.${$('rcAudio').checked ? ' Describe the sound too (voice lines in casual UK English if the original has speech, or natural ambience).' : ' No speech.'} Keep it under 2500 characters.
+Return JSON only, no markdown: {"duration": whole seconds between 4 and 15, "prompt": "..."}`;
+  try {
+    const r = (await U.api('/api/ai', { prompt: ask, imageUrls: [vid.url] })).result;
+    if (!r || !r.prompt) throw new Error('The AI did not return a prompt');
+    $('rcPrompt').value = r.prompt;
+    const d = Math.min(15, Math.max(4, Math.round(+r.duration || Math.min(15, vid.dur))));
+    $('rcDur').value = String(d);
+  } catch (e) { U.toast('Could not write the prompt: ' + e.message); }
+  b.disabled = false; b.textContent = '1 · Write the remake prompt again'; info();
+}
+async function makeRemake() {
+  const [model, resolution] = $('rcQuality').value.split('|');
+  const useChar = $('rcRefs').value === 'prod+char' && U.charUrl();
+  const images = [...U.refs(), ...(useChar ? [U.charUrl()] : [])];
+  const el = U.card($('rcVideos'), 'AI remake in progress… usually 3–20 min, you can leave this page open');
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('rcGo').disabled = true; setTimeout(info, 4000);
+  try {
+    const { taskId } = await U.api('/api/seedance', { prompt: $('rcPrompt').value.trim(), images, video: $('rcUseVideo').checked ? vid.url : '', model, resolution, duration: +$('rcDur').value, audio: $('rcAudio').checked });
+    const url = await U.poll('image', taskId, 20000);
+    const r = await U.keep('video', url, images[0] || '');
+    U.showVideo(el, r.url, images[0] || '', r.id); U.credits();
+  } catch (e) { U.fail(el, e.message); }
+}
+
 async function makeVideo() {
+  if (mode() === 'remake') return makeRemake();
   if (!vid) return;
   const [engine, quality] = $('rcQuality').value.split('|');
   const p = U.product();
@@ -146,6 +203,11 @@ function init() {
   $('rcQuality').onchange = info;
   $('rcStartGo').onclick = makeStart;
   $('rcGo').onclick = makeVideo;
+  $('rcWrite').onclick = writeRemake;
+  for (let d = 4; d <= 15; d++) { const o = document.createElement('option'); o.value = d; o.textContent = d + ' s'; $('rcDur').appendChild(o); }
+  $('rcDur').value = '10';
+  ['rcDur', 'rcUseVideo', 'rcAudio', 'rcRefs'].forEach(id => $(id).addEventListener('change', info));
+  $('rcPrompt').addEventListener('input', info);
   document.addEventListener('ugc-loaded', info);
   new MutationObserver(info).observe($('thumbs'), { childList: true }); // product photos added or removed
   document.querySelector('.tabs [data-tab=recreate]').addEventListener('click', info);

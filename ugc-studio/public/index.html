@@ -43,6 +43,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}.tabs button{font:inherit;font-weight:600;font-size:15px;border:0;background:transparent;color:var(--mute);padding:8px 16px;border-radius:9px;cursor:pointer;min-height:40px}.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 header{flex-wrap:wrap}
 body[data-tab=slides] .vonly,body[data-tab=recreate] .vonly{display:none!important}body:not([data-tab=slides]) .sonly{display:none!important}body:not([data-tab=recreate]) .ronly{display:none!important}
+.chk{display:flex!important;gap:8px;align-items:center;font-weight:500;margin:10px 0 0}.chk input{width:18px;height:18px;flex:none}
 .item.picked{outline:3px solid var(--acc);outline-offset:-3px}.modes{display:grid;gap:8px}.modes label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;font-weight:400;cursor:pointer}.modes label b{display:block}.modes input{margin-top:4px;width:18px;height:18px;flex:none}
 #rcPreview{width:100%;max-height:360px;border-radius:10px;background:#000;margin-top:10px}
 .fmts{display:grid;gap:10px;margin-top:14px}.fmt{position:relative;display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;background:#faf9f7}.fmt.on{border-color:var(--acc)}
@@ -265,7 +266,8 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
   <div class="panel">
     <h2><b>4</b> Recreate it</h2>
     <div class="modes">
-      <label><input type="radio" name="rcMode" value="copy" checked><span><b>Your character copies the moves</b><span class="hint">A new starting photo with your character and product in the same shot, then animated with the video's exact moves. Best for remaking a video for your product.</span></span></label>
+      <label><input type="radio" name="rcMode" value="remake" checked><span><b>AI remake: the whole video, shot by shot</b><span class="hint">The AI watches the video and writes a timestamped prompt (every shot, move and camera angle), then Seedance remakes it with your product and character. Up to 15 s, multiple shots. Like the “steal winning videos” method.</span></span></label>
+      <label><input type="radio" name="rcMode" value="copy"><span><b>Your character copies the moves</b><span class="hint">A new starting photo with your character and product in the same shot, then animated with the video's exact moves. Best for remaking a video for your product.</span></span></label>
       <label><input type="radio" name="rcMode" value="product"><span><b>Swap the product (no person needed)</b><span class="hint">Keeps the video exactly (hands, camera moves, timing, room) and replaces the product with yours, from your product photo. For product close-ups, unboxings and demos.</span></span></label>
       <label><input type="radio" name="rcMode" value="swap"><span><b>Swap the person only</b><span class="hint">Keeps the original video (room, items, moves) and replaces the person with your saved character. Cheaper, but the original product stays.</span></span></label>
     </div>
@@ -273,6 +275,18 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <select id="rcQuality"></select>
     <p class="cost" id="rcCost"></p>
     <p class="hint" id="rcWarn" style="color:var(--acc)"></p>
+    <div id="rcRemakeBox">
+      <button class="btn dark" id="rcWrite" type="button">1 · Write the remake prompt (AI watches the video, &lt;1p)</button>
+      <label for="rcPrompt">Remake prompt <span class="hint">edit anything you like before making the video</span></label>
+      <textarea id="rcPrompt" rows="9" placeholder="Press “Write the remake prompt” above, or write your own shot-by-shot prompt."></textarea>
+      <div class="row" style="margin-top:8px">
+        <div><label for="rcDur">Length</label><select id="rcDur"></select></div>
+        <div><label for="rcRefs">References</label><select id="rcRefs"><option value="prod+char">Product photos + my character</option><option value="prod">Product photos only</option></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="rcUseVideo"> Also give Seedance the original video <span class="hint">(follows it more closely; billed on input + output seconds)</span></label>
+      <label class="chk"><input type="checkbox" id="rcAudio"> Generate sound <span class="hint">(off = silent, add music in TikTok)</span></label>
+      <label class="chk"><input type="checkbox" id="rcHideFace"> Keep her face hidden <span class="hint">(phone in front, or turned away)</span></label>
+    </div>
     <div id="rcStartBox">
       <label>Starting photo <span class="hint">uses the product and character on the left</span></label>
       <button class="btn dark" id="rcStartGo" type="button">Make starting photo (≈18 credits)</button>

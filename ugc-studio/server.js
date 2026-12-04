@@ -245,6 +245,27 @@ const routes = {
     send(res, 200, { taskId: d.taskId });
   },
 
+  // AI remake of a whole video with Seedance 2.0 (prompt + reference images, optionally the original video)
+  'POST /api/seedance': async (req, res) => {
+    const { prompt, images = [], video, model = 'seedance-2-mini', resolution = '720p', duration = 10, audio = false } = await readBody(req);
+    if (!prompt || String(prompt).length < 3) return send(res, 400, { error: 'Missing prompt' });
+    if (!['seedance-2', 'seedance-2-fast', 'seedance-2-mini'].includes(model)) return send(res, 400, { error: 'Unknown model' });
+    const allowed = model === 'seedance-2' ? ['480p', '720p', '1080p'] : ['480p', '720p'];
+    const input = {
+      prompt: String(prompt).slice(0, 20000),
+      reference_image_urls: await Promise.all(images.slice(0, 9).map(toKieUrl)),
+      resolution: allowed.includes(resolution) ? resolution : '720p',
+      aspect_ratio: '9:16',
+      duration: Math.min(15, Math.max(4, Math.round(+duration) || 10)),
+      generate_audio: !!audio,
+    };
+    if (video && localFile(video)) input.reference_video_urls = [await toKieUrl(video)];
+    if (!input.reference_image_urls.length) delete input.reference_image_urls;
+    const d = await kie(`${KIE}/api/v1/jobs/createTask`, { method: 'POST', body: JSON.stringify({ model: `bytedance/${model}`, input }) });
+    console.log(`seedance task ${d.taskId} (${model} ${input.resolution} ${input.duration}s${input.reference_video_urls ? ' +video' : ''})`);
+    send(res, 200, { taskId: d.taskId });
+  },
+
   // Vision/text AI (Gemini via kie.ai). Returns parsed JSON.
   'POST /api/ai': async (req, res) => {
     const { prompt, imageUrls = [] } = await readBody(req);
