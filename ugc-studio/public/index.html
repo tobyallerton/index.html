@@ -141,7 +141,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     </div>
     <div class="vonly">
     <label for="filming">Who's filming?</label>
-    <select id="filming"><option value="friend">Her friend filming her (Christmas market)</option><option value="mirror">Mirror selfie indoors (her phone covers her face)</option><option value="video">Copy it from my moves video (same place, camera and moves)</option></select>
+    <select id="filming"><option value="friend">Her friend filming her (Christmas market)</option><option value="close">Close-up, no face (phone propped up, head out of frame)</option><option value="mirror">Mirror selfie indoors (her phone covers her face)</option><option value="video">Copy it from my moves video (same place, camera and moves)</option></select>
     <p class="hint" id="sceneNote" hidden></p>
     </div>
     <div class="vonly" id="sceneBox">
@@ -343,6 +343,20 @@ const PRESETS = {
     ['Bedroom', 'a full-length mirror leaning against the wall in a lived-in bedroom, unmade bed and a chair with clothes behind her, daylight from a window'],
     ['Hallway', 'a full-length mirror in a narrow hallway at home, coats on hooks and shoes on the floor, warm evening light'],
   ],
+  settingClose: [
+    ['Cosy bedroom evening', 'a cosy bedroom in the evening, lit only by a warm bedside lamp, plain cream wall and the edge of a wardrobe door behind her, dim warm light'],
+    ['Lamp-lit room', 'a small room at night lit by a single warm lamp off to one side, plain painted wall behind her, soft dim golden light'],
+    ['Fairy lights', 'a bedroom at night with warm fairy lights strung on the wall behind her, otherwise dim and cosy'],
+    ['Wardrobe doors', 'in front of white fitted wardrobe doors in a bedroom in the evening, warm ceiling light dimmed low'],
+    ['Christmas tree', 'a living room in the evening, the soft glow of a Christmas tree with warm lights just behind her, the rest of the room dim'],
+  ],
+  moveClose: [
+    ['Subtle sway', 'stands facing the camera and gently sways her weight from one hip to the other, arms relaxed by her sides'],
+    ['Smooth the top', 'smooths the top down with both hands, then lets her arms fall naturally and shifts her weight slightly'],
+    ['Small turn', 'turns slightly to one side and back again so the fit shows from a three-quarter angle'],
+    ['Hands in pockets', 'slips her hands into her jeans pockets, then takes one out and tucks the hem slightly'],
+    ['Adjust sleeves', 'pulls one sleeve down over her wrist, then the other, then stands relaxed facing the camera'],
+  ],
   settingFriend: [
     ['Xmas market at night', 'a Christmas market at night, dark sky, rows of wooden chalet stalls glowing with warm golden fairy lights and lanterns, pine garlands, steam rising from a mulled wine hut, shoppers in winter coats clearly visible'],
     ['Cosy lantern lane', 'a narrow lane of a Christmas market at night lined with glowing lanterns and warm string lights, wooden huts with wreaths, a few snowflakes catching the light, dark cosy atmosphere'],
@@ -375,8 +389,9 @@ function chips(boxId, list, target) {
 }
 chips('creatorChips', PRESETS.creator, 'creator');
 const friendMode = () => $('filming').value === 'friend';
-const modeSettings = () => friendMode() ? PRESETS.settingFriend : PRESETS.setting;
-const modeMoves = () => friendMode() ? PRESETS.moveFriend : PRESETS.move;
+const closeMode = () => $('filming').value === 'close';
+const modeSettings = () => friendMode() ? PRESETS.settingFriend : closeMode() ? PRESETS.settingClose : PRESETS.setting;
+const modeMoves = () => friendMode() ? PRESETS.moveFriend : closeMode() ? PRESETS.moveClose : PRESETS.move;
 function renderModeChips() {
   $('settingChips').innerHTML = ''; $('moveChips').innerHTML = '';
   chips('settingChips', modeSettings(), 'setting');
@@ -389,9 +404,10 @@ $('filming').onchange = () => {
     if (!moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('mvDrop').focus(); }
     return;
   }
+  try { mvRefresh(); } catch {}
   const f = friendMode();
   $('friendFaceBox').hidden = !f;
-  $('settingLabel').textContent = f ? 'Where?' : 'Which mirror?';
+  $('settingLabel').textContent = f || closeMode() ? 'Where?' : 'Which mirror?';
   $('setting').value = modeSettings()[0][1];
   $('move').value = modeMoves()[0][1];
   renderModeChips();
@@ -447,6 +463,21 @@ function imagePrompt(nRefs, hasChar, o = {}) {
   ].filter(Boolean).join(' ');
   const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
+  if (closeMode()) return [
+    'Vertical 9:16 frame from a real, casual TikTok outfit video filmed on an iPhone propped up on a shelf at chest height, front-on.',
+    poseLine(R),
+    'Framing: the phone is very close to her, so her upper body fills the whole frame from edge to edge: the top edge of the picture naturally cuts straight across her mouth or chin, and the bottom edge is at her upper thighs. Her shoulders and arms reach the left and right edges, with almost no room visible around her. It is a normal camera crop: never a mask, box, blur or cut-out over her face.',
+    hasChar ? `She must be the same woman as in ${R.char}: identical hair colour and style, skin tone and body shape. Copy only her, not her clothes, pose or background.` : `She is ${$('creator').value.trim()}.`,
+    `She is at ${setting}.`,
+    `She is wearing ${outfit}.`,
+    nRefs ? `The clothes must be exactly the clothing shown in ${R.clothes}: same colours, fabric, texture, cut, fit, neckline, length, print, buttons and details. Only copy the clothes; ignore any person, mannequin, hanger or background in ${nRefs > 1 ? 'those photos' : 'that photo'}.` : '',
+    backLine(R),
+    'Do not add any design details that are not in the outfit description or reference photos.',
+    'Relaxed natural stance, arms by her sides. She has exactly two arms and two hands.',
+    'Look: a real low-light phone video frame at night. Dim, warm, slightly underexposed lamp light with muted warm colours, visible phone-camera grain and noise, slightly soft focus and a little lens haze, like an iPhone indoors at night. The outfit is still readable (its colour, lace or print and shape can be seen) but it is NOT brightly lit, crisp or studio-clean. Natural skin, nothing airbrushed, not a photoshoot, not HDR.',
+    NO_BLUR, ONE_PHOTO,
+    'No text, no captions, no logos, no watermark.',
+  ].filter(Boolean).join(' ');
   if (friendMode()) return [
     'Candid vertical 9:16 photo taken on an iPhone by her friend standing a few metres away, like a real TikTok outfit post.',
     poseLine(R),
@@ -485,6 +516,17 @@ function imagePrompt(nRefs, hasChar, o = {}) {
   ].filter(Boolean).join(' ');
 }
 function videoPrompt(o = {}) {
+  if (closeMode()) return [
+    'Vertical phone video filmed on an iPhone propped up on a shelf, like a real outfit video on TikTok. The camera does not move at all: static, locked framing for the whole clip.',
+    `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
+    'The framing stays exactly as in the image the whole time: a tight crop where her upper body fills the frame and the top edge cuts across her mouth or chin, so her eyes never come into view. She does not lean, bend or step towards or away from the camera.',
+    'Small, slow, natural movements. She has exactly two arms and two hands at all times; no extra, duplicated or missing limbs.',
+    'The clothes keep exactly the same colour, fabric, fit, print and details throughout, with realistic fabric movement and creases as she moves.',
+    `Whenever the side or back of the outfit is visible, it is ${($('back').value.trim() || 'plain and closed, the same fabric and colour as the front, with no cut-outs or openings')}.`,
+    'Never invent new design details that are not visible in the image.',
+    'Same room and the same dim, warm, slightly underexposed low-light look as the image for the whole clip: visible phone-camera grain and noise, slightly soft, muted warm colours, like an iPhone filming in a lamp-lit bedroom at night. The outfit stays readable but not brightly lit.',
+    'Audio: soft room ambience only, no speech and no music. No text or captions on screen.',
+  ].join(' ');
   if (friendMode()) return [
     'Vertical handheld phone video filmed by her friend, like a real outfit video on TikTok.',
     `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
@@ -888,7 +930,7 @@ function motionPrompt() {
   const outfit = $('outfit').value.trim() || 'the outfit';
   return [
     `A woman wearing ${outfit}, copying the movements and timing of the reference video naturally, like a real phone video.`,
-    copyScene() ? 'Her face stays exactly the same as in the photo throughout.' : friendMode() ? friendFaceRule(true) : 'Her phone stays directly in front of her face the whole time, so her face is never visible.',
+    copyScene() ? 'Her face stays exactly the same as in the photo throughout.' : closeMode() ? 'Her face stays out of the frame the whole time.' : friendMode() ? friendFaceRule(true) : 'Her phone stays directly in front of her face the whole time, so her face is never visible.',
     'Keep her clothes, the place and the lighting exactly as in the photo, with the background sharp and in focus.',
     'She has exactly two arms and two hands at all times; no extra or duplicated limbs.',
   ].join(' ');
@@ -932,7 +974,8 @@ function toggles(boxId, list, set) {
     $(boxId).appendChild(b);
   });
 }
-const curSel = () => friendMode() ? bSelFriend : bSel;
+const bSelClose = { settings: new Set(PRESETS.settingClose.map(s => s[0])), moves: new Set(PRESETS.moveClose.map(m => m[0])) };
+const curSel = () => friendMode() ? bSelFriend : closeMode() ? bSelClose : bSel;
 function renderBatchToggles() {
   $('bSettings').innerHTML = ''; $('bMoves').innerHTML = '';
   toggles('bSettings', modeSettings(), curSel().settings);
