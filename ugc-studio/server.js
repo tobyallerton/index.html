@@ -303,6 +303,25 @@ const routes = {
     send(res, 200, { taskId: d.taskId });
   },
 
+  // Join several generated clips into one video (jump cuts). Needs ffmpeg.
+  'POST /api/concat': async (req, res) => {
+    const { urls = [] } = await readBody(req);
+    const files = urls.map(localFile);
+    if (!files.length || files.some(f => !f)) return send(res, 400, { error: 'Missing clips' });
+    const name = `${newId()}.mp4`, out = path.join(FILES, name);
+    const args = ['-v', 'error', '-y'];
+    files.forEach(f => args.push('-i', f));
+    const n = files.length;
+    const filter = files.map((_, i) => `[${i}:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30[v${i}];[${i}:a]aresample=48000[a${i}]`).join(';') + ';' +
+      files.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${n}:v=1:a=1[v][a]`;
+    args.push('-filter_complex', filter, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-movflags', '+faststart', out);
+    const code = await new Promise(r => { const p = spawn('ffmpeg', args); p.on('error', () => r(-1)); p.on('close', r); });
+    if (code !== 0 || !fs.existsSync(out)) return send(res, 500, { error: 'Could not join the clips (ffmpeg missing?). The separate clips are in your history.' });
+    const rec = { id: newId(), file: name, at: Date.now(), photo: '' };
+    db.videos.push(rec); saveDb();
+    send(res, 200, pub(rec));
+  },
+
   // Vision/text AI (Gemini via kie.ai). Returns parsed JSON.
   'POST /api/ai': async (req, res) => {
     const { prompt, imageUrls = [] } = await readBody(req);
