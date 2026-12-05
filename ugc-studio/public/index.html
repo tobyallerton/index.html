@@ -152,6 +152,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
     <label for="setting" id="settingLabel">Which mirror?</label>
     <textarea id="setting" rows="2">a tall full-length mirror on the shop floor of a clothing store, clothing racks and price signs behind her, bright overhead retail lighting</textarea>
     <div class="chips" id="settingChips"></div>
+    <div id="framingBox">
     <label for="framing">Framing</label>
     <select id="framing">
       <option value="full body from head to feet, the whole outfit and shoes visible in the mirror">Full body (head to feet)</option>
@@ -159,6 +160,7 @@ details textarea{font-size:13px;min-height:140px;margin-top:6px}
       <option value="from head to just below the knees">Knees up</option>
       <option value="from head to hips, the top is the focus">Waist up (for tops)</option>
     </select>
+    </div>
     </div>
   </div>
 
@@ -406,6 +408,7 @@ $('filming').onchange = () => {
   }
   try { mvRefresh(); } catch {}
   if (closeMode()) ensureCloseGuide();
+  $('framingBox').hidden = closeMode();
   const f = friendMode();
   $('friendFaceBox').hidden = !f;
   $('settingLabel').textContent = f || closeMode() ? 'Where?' : 'Which mirror?';
