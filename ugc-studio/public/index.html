@@ -405,6 +405,7 @@ $('filming').onchange = () => {
     return;
   }
   try { mvRefresh(); } catch {}
+  if (closeMode()) ensureCloseGuide();
   const f = friendMode();
   $('friendFaceBox').hidden = !f;
   $('settingLabel').textContent = f || closeMode() ? 'Where?' : 'Which mirror?';
@@ -426,8 +427,39 @@ function friendFaceRule(video) {
     : (video ? 'Her face stays mostly out of view the whole time: she looks away from the camera towards the stalls or down at her outfit, and her hair partly falls across her face.' : 'Her face is mostly out of view: she is looking away from the camera towards the stalls or down at her outfit, with her hair partly across her face.');
 }
 // Reference photos are sent in this order: pose guide (first frame of the moves video), product photos, character
+// Framing guide for the 'Close-up, no face' format (our own image, uploaded once per page load)
+let closeGuide = '';
+async function ensureCloseGuide() {
+  if (closeGuide || !closeMode() || (moveVid && moveVid.frame)) return;
+  try {
+    const blob = await (await fetch('guides/close-up.jpg')).blob();
+    const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+    closeGuide = (await api('/api/files', { dataUrl })).url; update();
+  } catch {}
+}
+// 'Close-up, no face' look: darker, warmer, softer, grainy low-light phone frame, cropped a little tighter at the top
+async function lowLight(src) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const W = img.naturalWidth, H = img.naturalHeight, z = 0.08; // zoom 8% keeping the bottom centre, so the top edge cuts lower
+  const sw = W * (1 - z), sh = H * (1 - z), sx = (W - sw) / 2, sy = H - sh;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.filter = 'brightness(0.68) contrast(0.92) saturate(0.82) sepia(0.12) blur(0.6px)';
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+  ctx.filter = 'none';
+  const d = ctx.getImageData(0, 0, W, H), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - 0.5) * 34; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+  ctx.putImageData(d, 0, 0);
+  return (await api('/api/files', { dataUrl: c.toDataURL('image/jpeg', 0.9) })).url;
+}
+async function keepPhoto(url) {
+  if (!closeMode()) return keep('photo', url);
+  try { const local = (await api('/api/keep', { src: url })).url; return await keep('photo', await lowLight(local)); }
+  catch { return keep('photo', url); }
+}
+const poseGuide = () => moveVid && moveVid.frame ? moveVid.frame : closeMode() && closeGuide ? closeGuide : '';
 function refPlan(nRefs, hasChar) {
-  const hasPose = !!(moveVid && moveVid.frame);
+  const hasPose = !!poseGuide();
   let i = 1; const one = nRefs + (hasChar ? 1 : 0) + (hasPose ? 1 : 0) === 1;
   const name = (a, b) => one ? 'the reference photo' : a === b ? `reference photo ${a}` : `reference photos ${a} to ${b}`;
   const pose = hasPose ? name(i, i) : ''; if (hasPose) i++;
@@ -439,9 +471,10 @@ function refPlan(nRefs, hasChar) {
 function backLine(R) {
   return R.back ? `${cap(R.back)} shows the BACK of the product: whenever her back or side is visible it must look exactly like that photo, and do not show the back unless the pose turns her away.` : '';
 }
-const poseUrls = () => (moveVid && moveVid.frame ? [moveVid.frame] : []);
+const poseUrls = () => (poseGuide() ? [poseGuide()] : []);
 function poseLine(R) {
   if (!R.pose) return '';
+  if (!(moveVid && moveVid.frame)) return `MOST IMPORTANT: ${R.pose} is a framing and look guide. Copy EXACTLY its framing (a tight crop where the top edge of the picture cuts across her mouth and her upper body fills the frame down to the upper thighs), camera distance, height and angle, and its dark, warm, slightly grainy low-light look. Copy nothing else from it: not the clothes, print, body, hair or the room.`;
   return `MOST IMPORTANT: ${R.pose} is the pose guide. She must be in exactly the same body pose as the person in it: same stance and leg positions, same weight shift, same arm and hand positions, same head angle, facing the same direction, at the same camera angle, distance and full framing, so a video can continue from this exact pose. If that person holds a phone up in front of their face, she holds her phone up in front of her face in exactly the same way, hiding her face. Copy only the pose, never that person's face, hair, clothes or the place.`;
 }
 const copyScene = () => !!(moveVid && moveVid.frame && $('filming').value === 'video');
@@ -866,7 +899,8 @@ renderChars();
 
 // ---- Generate ----
 $('genImg').onclick = async () => {
-  const n = +$('count').value; const prompt = $('imgPrompt').value.trim();
+  const n = +$('count').value; let prompt = $('imgPrompt').value.trim();
+  if (closeMode()) { await ensureCloseGuide(); prompt = $('imgPrompt').value.trim(); }
   if (!prompt) return toast('Describe the outfit first');
   if ($('filming').value === 'video' && !moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Upload the video to copy first (step 3), or change “Who’s filming?”'); }
   $('genImg').disabled = true; setTimeout(() => $('genImg').disabled = false, 3000);
@@ -876,7 +910,7 @@ $('genImg').onclick = async () => {
       try {
         const { taskId } = await api('/api/image', { prompt, imageUrls: [...poseUrls(), ...refUrls(), ...(charUrl ? [charUrl] : [])] });
         const url = await poll('image', taskId, 4000);
-        const r = await keep('photo', url); showPhoto(el, r.url, r.id); credits();
+        const r = await keepPhoto(url); showPhoto(el, r.url, r.id); credits();
       } catch (e) { fail(el, e.message); }
     })();
   }
@@ -1001,9 +1035,10 @@ $('bDownload').onclick = async () => {
     await new Promise(r => setTimeout(r, 1200));
   }
 };
-$('genBatch').onclick = () => {
+$('genBatch').onclick = async () => {
   const S = modeSettings().filter(s => curSel().settings.has(s[0])), M = modeMoves().filter(m => curSel().moves.has(m[0]));
   if (!S.length || !M.length) return toast('Turn on at least one mirror and one movement');
+  if (closeMode()) await ensureCloseGuide();
   if (!$('outfit').value.trim()) return toast('Describe the outfit first');
   if ($('filming').value === 'video' && !moveVid) { $('mvDrop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Upload the video to copy first (step 3), or change “Who’s filming?”'); }
   const n = +$('bCount').value, model = $('model').value;
@@ -1018,7 +1053,7 @@ $('genBatch').onclick = () => {
     (async () => {
       try {
         const { taskId } = await api('/api/image', { prompt: imagePrompt(refs.length, !!charUrl, { setting: setting[1] }), imageUrls });
-        const photo = (await keep('photo', await poll('image', taskId, 4000))).url;
+        const photo = (await keepPhoto(await poll('image', taskId, 4000))).url;
         const m = el.querySelector('.media'); m.innerHTML = '';
         const img = document.createElement('img'); img.src = photo; img.alt = 'Batch photo';
         const ov = document.createElement('div'); ov.className = 'ov'; ov.textContent = `${setting[0]} · ${move[0]}: making video… 1–4 min`;

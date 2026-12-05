@@ -177,7 +177,8 @@ const routes = {
   'POST /api/history': async (req, res) => {
     const { kind, src, photo } = await readBody(req);
     if (!['photo', 'video'].includes(kind)) return send(res, 400, { error: 'Bad kind' });
-    const rec = { id: newId(), file: await keepFile(src, kind === 'video' ? 'mp4' : 'jpg'), at: Date.now() };
+    const local = localFile(src); // already stored (e.g. a photo edited in the browser)
+    const rec = { id: newId(), file: local ? path.basename(local) : await keepFile(src, kind === 'video' ? 'mp4' : 'jpg'), at: Date.now() };
     if (kind === 'video') rec.photo = localFile(photo) ? photo : '';
     db[kind + 's'].push(rec); saveDb();
     send(res, 200, pub(rec));
