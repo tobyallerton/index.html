@@ -500,7 +500,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
   const setting = (o.setting || $('setting').value).trim();
   const outfit = $('outfit').value.trim() || 'the outfit';
   if (closeMode()) return [
-    'Vertical 9:16 frame from a real, casual TikTok outfit video filmed on an iPhone propped up on a shelf at chest height, front-on.',
+    'Vertical 9:16 frame from a real, casual TikTok outfit video filmed on an iPhone propped up on a shelf, front-on. Modest, fully clothed, everyday fashion content showing how the outfit fits.',
     poseLine(R),
     'Framing: the phone is very close to her, so her upper body fills the whole frame from edge to edge: the top edge of the picture naturally cuts straight across her mouth or chin, and the bottom edge is at her upper thighs. Her shoulders and arms reach the left and right edges, with almost no room visible around her. It is a normal camera crop: never a mask, box, blur or cut-out over her face.',
     hasChar ? `She must be the same woman as in ${R.char}: identical hair colour and style, skin tone and body shape. Copy only her, not her clothes, pose or background.` : `She is ${$('creator').value.trim()}.`,
@@ -553,7 +553,7 @@ function imagePrompt(nRefs, hasChar, o = {}) {
 }
 function videoPrompt(o = {}) {
   if (closeMode()) return [
-    'Vertical phone video filmed on an iPhone propped up on a shelf, like a real outfit video on TikTok. The camera does not move at all: static, locked framing for the whole clip.',
+    'Vertical phone video filmed on an iPhone propped up on a shelf, like a real outfit video on TikTok: modest, fully clothed, everyday fashion content. The camera does not move at all: static, locked framing for the whole clip.',
     `Over 8 seconds she ${(o.move || $('move').value).trim()}.`,
     'The framing stays exactly as in the image the whole time: a tight crop where her upper body fills the frame and the top edge cuts across her mouth or chin, so her eyes never come into view. She does not lean, bend or step towards or away from the camera.',
     'Small, slow, natural movements. She has exactly two arms and two hands at all times; no extra, duplicated or missing limbs.',
@@ -789,6 +789,7 @@ function card(container, label) {
   container.prepend(el); return el;
 }
 function friendly(msg) {
+  if (/sensitive|flagged/i.test(msg) && !/public figure/i.test(msg)) return 'Blocked by the safety filter (it already tried twice; blocked attempts are not charged). This is usually a tight crop of a fitted, low-cut or see-through top. Try: describing the top plainly (e.g. “relaxed cotton t-shirt”), a different photo of the product, or “Friend filming her” / “Mirror selfie” instead of the close-up.';
   if (/public figure|celebrit|real person|likeness/i.test(msg)) return 'Blocked by Google: the photo looks too much like a famous or real person. Use a photo where her face is hidden (phone in front of her face, or "Her face: Mostly hidden"), or give your character a new look with "Change her look". Never use photos of real people. Blocked videos are not charged.';
   if (/at least \d+ ?px|width to be|height to be|aspect ratio/i.test(msg)) return 'One of your photos is too small or an odd shape for this model. Remove it and add a bigger screenshot (open the listing photo full screen first). Photos you add now are fixed automatically. Failed videos are not charged.';
   if (/no valid character|character.*detect/i.test(msg)) return 'No person was found in the video. For product-only or hands-only videos, use “Swap the product”. Failed videos are not charged.';
@@ -911,8 +912,7 @@ $('genImg').onclick = async () => {
     const el = card($('photos'), 'Making photo… ~30s');
     (async () => {
       try {
-        const { taskId } = await api('/api/image', { prompt, imageUrls: [...poseUrls(), ...refUrls(), ...(charUrl ? [charUrl] : [])] });
-        const url = await poll('image', taskId, 4000);
+        const url = await makeImage(prompt, [...poseUrls(), ...refUrls(), ...(charUrl ? [charUrl] : [])]);
         const r = await keepPhoto(url); showPhoto(el, r.url, r.id); credits();
       } catch (e) { fail(el, e.message); }
     })();
@@ -973,6 +973,13 @@ function motionPrompt() {
   ].join(' ');
 }
 
+// The safety filter is sometimes random: retry once, then explain
+async function makeImage(prompt, imageUrls) {
+  for (let attempt = 1; ; attempt++) {
+    try { const { taskId } = await api('/api/image', { prompt, imageUrls }); return await poll('image', taskId, 4000); }
+    catch (e) { if (attempt === 1 && /sensitive|flagged|safety/i.test(e.message)) continue; throw e; }
+  }
+}
 async function runVideo(prompt, photo, model, onRetry) {
   if (moveVid) { // copy the moves of the uploaded video instead of the typed movement
     const [engine, quality] = $('mvEngine').value.split('|');
@@ -984,7 +991,7 @@ async function runVideo(prompt, photo, model, onRetry) {
       const { taskId } = await api('/api/video', { prompt, imageUrl: photo, model });
       return await poll('video', taskId, 10000);
     } catch (e) {
-      if (attempt === 1 && /audio/i.test(e.message)) { onRetry && onRetry(); continue; }
+      if (attempt === 1 && /audio|sensitive|flagged/i.test(e.message)) { onRetry && onRetry(); continue; }
       throw e;
     }
   }
@@ -1055,8 +1062,7 @@ $('genBatch').onclick = async () => {
     const label = t => { const s = el.querySelector('.ov') || el.querySelector('.media span'); if (s) s.textContent = t; };
     (async () => {
       try {
-        const { taskId } = await api('/api/image', { prompt: imagePrompt(refs.length, !!charUrl, { setting: setting[1] }), imageUrls });
-        const photo = (await keepPhoto(await poll('image', taskId, 4000))).url;
+        const photo = (await keepPhoto(await makeImage(imagePrompt(refs.length, !!charUrl, { setting: setting[1] }), imageUrls))).url;
         const m = el.querySelector('.media'); m.innerHTML = '';
         const img = document.createElement('img'); img.src = photo; img.alt = 'Batch photo';
         const ov = document.createElement('div'); ov.className = 'ov'; ov.textContent = `${setting[0]} · ${move[0]}: making video… 1–4 min`;
