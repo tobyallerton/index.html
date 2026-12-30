@@ -97,10 +97,10 @@ export function makeDock(){
  const rp=new T.ExtrudeGeometry(rrect(.215,.2,.03),{depth:.002,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,curveSegments:16});rp.rotateX(-pi/2);mesh(G,rp,std(0x77797d,{roughness:.35,metalness:.6}),0,.001,.15)
  // internals: duct + dust bag
  const inn=add(G,new T.Group());inn.visible=false
- const path=new T.CatmullRomCurve3([V(0,.058,.19),V(0,.078,.12),V(-.03,.085,.05),V(-.082,.092,.0),V(-.088,.15,-.005),V(-.088,.26,-.005),V(-.08,.312,0),V(-.045,.312,.01),V(-.01,.285,.015)],false,'catmullrom',.35)
- const tube=mesh(inn,new T.TubeGeometry(path,90,.0165,24),new T.MeshPhysicalMaterial({color:0x7fc4ff,transparent:true,opacity:.3,roughness:.1,side:T.DoubleSide,depthWrite:false,emissive:0x2a7fd0,emissiveIntensity:.35}),0,0,0,false)
+ const path=new T.CatmullRomCurve3([V(0,.058,.19),V(0,.078,.12),V(-.03,.085,.05),V(-.082,.092,.0),V(-.088,.15,-.005),V(-.088,.26,-.005),V(-.08,.312,0),V(-.045,.312,.01),V(-.005,.29,.012),V(.02,.262,.01)],false,'catmullrom',.35)
+ const tube=mesh(inn,new T.TubeGeometry(path,90,.0165,24),new T.MeshPhysicalMaterial({color:0x4aa8ff,transparent:true,opacity:.42,roughness:.1,side:T.DoubleSide,depthWrite:false,emissive:0x2a7fd0,emissiveIntensity:.35}),0,0,0,false)
  const bgm=new T.SphereGeometry(1,48,32),pa=bgm.attributes.position;for(let i=0;i<pa.count;i++){const v=V().fromBufferAttribute(pa,i),sg=(a,e)=>Math.sign(a)*Math.pow(Math.abs(a),e);v.set(sg(v.x,.55),sg(v.y,.6),sg(v.z,.65));const w=1+.025*sin(v.x*9+v.y*5)*cos(v.y*11+v.z*4);pa.setXYZ(i,v.x*w,v.y*w,v.z*w)}bgm.computeVertexNormals()
- const bag=mesh(inn,bgm,new T.MeshPhysicalMaterial({color:0xf3ead9,transparent:true,opacity:.62,roughness:.9,side:T.DoubleSide,depthWrite:false}),.02,.262,.0,false);bag.scale.set(.068,.062,.06)
- const sm=[shellM,face,dk];return{G,inn,path,bag,led,ghost(k){for(const q of sm){q.opacity=mix2(1,.13,k);q.depthWrite=k<.5;q.transparent=k>0}lb.material.opacity=1-k*.6;faceO.visible=k<.6;strip.visible=true;inn.visible=k>.02;tube.material.opacity=.3*k;bag.material.opacity=.62*k;G.traverse(o=>{if(o.isMesh&&sm.includes(o.material))o.castShadow=true})}}
+ const bag=mesh(inn,bgm,new T.MeshPhysicalMaterial({color:0xe2c79c,transparent:true,opacity:.7,roughness:.9,side:T.DoubleSide,depthWrite:false}),.02,.262,.0,false);bag.scale.set(.068,.062,.06)
+ const sm=[shellM,face,dk];return{G,inn,path,bag,led,ghost(k){for(const q of sm){q.opacity=mix2(1,.13,k);q.depthWrite=k<.5;q.transparent=k>0}lb.material.opacity=1-k*.6;faceO.visible=k<.6;strip.visible=true;inn.visible=k>.02;tube.material.opacity=.42*k;bag.material.opacity=.7*k;G.traverse(o=>{if(o.isMesh&&sm.includes(o.material))o.castShadow=true})}}
 }
 const mix2=(a,b,t)=>a+(b-a)*t
