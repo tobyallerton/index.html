@@ -41,7 +41,8 @@ const hg=new T.BufferGeometry(),hp=new Float32Array(NH*NP*2*3),hn=new Float32Arr
 hg.setAttribute('position',new T.BufferAttribute(hp,3));hg.setAttribute('normal',new T.BufferAttribute(hn,3));hg.setAttribute('color',new T.BufferAttribute(hc,3));hg.setIndex(hi)
 const hair=new T.Mesh(hg,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5}));hair.frustumCulled=false;hair.castShadow=true;S.add(hair)
 // path(u) in world space. stretch 0 = loose tuft lying on the floor, 1 = streaming along the path
-function setHair(path,u,stretch,size=.05,len=.35,width=.0009,spread=.014){let j=0;const cam=C.position,tmp=V(),side=V(),p0=V();const at=(s,k)=>{const f=k/(NP-1),th=s.a+s.bend*(f-.5),r=(f-.5)*s.l*2;const cx=path(u);tmp.set(cx.x+cos(th)*r*size+s.o.x*size*.8,cx.y+.0012+abs(s.o.y)*size*.22*(1+sin(f*pi)*.8),cx.z+sin(th)*r*size+s.o.z*size*.8)
+let lastHair=null
+function setHair(path,u,stretch,size=.05,len=.35,width=.0009,spread=.014){lastHair=[path,u,stretch,size,len,width,spread];let j=0;const cam=C.position,tmp=V(),side=V(),p0=V();const at=(s,k)=>{const f=k/(NP-1),th=s.a+s.bend*(f-.5),r=(f-.5)*s.l*2;const cx=path(u);tmp.set(cx.x+cos(th)*r*size+s.o.x*size*.8,cx.y+.0012+abs(s.o.y)*size*.22*(1+sin(f*pi)*.8),cx.z+sin(th)*r*size+s.o.z*size*.8)
  if(stretch>0){const uu=u-(s.s*.7+f*.55)*len*stretch,b=path(max(0,uu)),g=spread*(1-.3*f);b.x+=s.o.x*g+.004*sin(f*7+s.tw)*spread/.014;b.y+=s.o.y*g;b.z+=s.o.z*g+.003*cos(f*6+s.tw)*spread/.014;tmp.lerp(b,stretch)}return tmp.clone()}
  for(const s of strands){const p=[];for(let k=0;k<NP;k++)p.push(at(s,k));for(let k=0;k<NP;k++){const d=p[min(NP-1,k+1)].clone().sub(p[max(0,k-1)]),v=cam.clone().sub(p[k]).normalize();side.crossVectors(d,v).normalize().multiplyScalar(width*s.w*(k==0||k==NP-1?.35:1)*.5);const n=v.lerp(V(0,1,0),.3).normalize();for(const e of[1,-1]){hp[j]=p[k].x+side.x*e;hp[j+1]=p[k].y+side.y*e;hp[j+2]=p[k].z+side.z*e;hn[j]=n.x;hn[j+1]=n.y;hn[j+2]=n.z;j+=3}}}
  hg.attributes.position.needsUpdate=hg.attributes.normal.needsUpdate=true}
@@ -76,12 +77,13 @@ const underMode=(x,z)=>{F.floor.visible=false;glass.visible=true;joists.position
 const HP=new T.CatmullRomCurve3([V(-.155,.002,.175),V(-.165,.004,.115),V(-.13,.004,.05),V(-.075,.004,.032),V(-.03,.004,.03),V(-.008,.006,.0235),V(-.002,.02,.0235),V(0,.036,.021),V(0,.05,.008),V(0,.06,-.02),V(0,.064,-.05),V(0,.05,-.09),V(0,.036,-.115)],false,'centripetal');HP.arcLengthDivisions=600
 const toW=p=>p.applyMatrix4(bot.G.matrixWorld)
 export const CUT=[0,3.72,5.82,11.62,14.36,16.55,19.42,21.5,25.3,27.78,31.78,36.55,38.72,41.6,43.28,48.95,51.72,53.5]
-function reset(){F.floor.visible=F.ceil.visible=F.room.visible=true;glass.visible=false;botBlob.visible=true;F.slip.visible=F.slipBlob.visible=F.lamp.visible=true;S.background.set(0xd9d0c2);bot.clip(null);bot.G.visible=true;cat.visible=false;old.visible=scis.visible=hair.visible=stain.visible=rings.visible=dim.visible=fan.visible=dotP.visible=trA.visible=trB.visible=crumb.visible=false;bot.pad.position.set(0,0,0);bot.pad.visible=true;dock.ghost(0);bot.satin.opacity=1;bot.gloss.opacity=1;bot.inn.visible=false;bot.lens.emissiveIntensity=.0;hair.material.emissive.set(0);hair.material.color.set(i===5||i===14?0xffa860:0xffffff);hair.material.depthTest=crumb.material.depthTest=true;hair.renderOrder=crumb.renderOrder=0;hair.material.transparent=crumb.material.transparent=false;F.lamp.traverse(o=>{if(o.material?.name?.includes('glow'))o.material.emissiveIntensity=1})}
+function reset(){F.floor.visible=F.ceil.visible=F.room.visible=true;glass.visible=false;botBlob.visible=true;F.slip.visible=F.slipBlob.visible=F.lamp.visible=true;S.background.set(0xd9d0c2);bot.clip(null);bot.G.visible=true;cat.visible=false;old.visible=scis.visible=hair.visible=stain.visible=rings.visible=dim.visible=fan.visible=dotP.visible=trA.visible=trB.visible=crumb.visible=false;bot.pad.position.set(0,0,0);bot.pad.visible=true;dock.ghost(0);bot.satin.opacity=1;bot.gloss.opacity=1;bot.inn.visible=false;bot.lens.emissiveIntensity=.0;hair.material.emissive.set(0);hair.material.depthTest=crumb.material.depthTest=true;hair.renderOrder=crumb.renderOrder=0;hair.material.transparent=crumb.material.transparent=false;F.lamp.traverse(o=>{if(o.material?.name?.includes('glow'))o.material.emissiveIntensity=1})}
 function frame(t){
  reset();let i=0;while(i<CUT.length-1&&t>=CUT[i+1])i++;const t0=CUT[i],t1=CUT[i+1]??57.4,k=(t-t0)/(t1-t0),e=ss(0,1,k),T0=t-t0
  bot.side.rotation.y=-t*11;bot.roller.rotation.x=-t*23;bot.spin.rotation.y=t*9
  const catSleep=()=>{cat.visible=true;cat.position.set(.58,.034,-1.67);cat.rotation.y=1.5;catPose('sleep',t*.35);catBlob.visible=false}
  if(i>13){bot.side.rotation.y=.5;bot.spin.rotation.y=.4;bot.lens.emissiveIntensity=0}if(i>=11&&i<=14)catSleep()
+ hair.material.color.set(i===5||i===14?0xffd870:0xffffff)
  switch(i){
  case 0:{ // glass floor, cat leaves a tuft behind, robot glides in
   const z=mix(.02,.27,k);place(1,z);bot.drive(z);underMode(1);light(.6,.6,1.6,.75,2.6,[.6,1.8,.6],[1,0,.3]);
@@ -138,7 +140,7 @@ function frame(t){
   look(L([.55,.33,1.2],[.3,.36,1.25],e),L([.2,.04,.1],[-.1,.04,.08],e),37);break}
  case 14:{ // dock cutaway: fur goes into the bag
   place(DOCK.x,DOCK.z);light(2.2,1.5,.85,.5,0,[.5,1.3,1.8],[1.32,.1,-1.7]);const g=ss(.55,1.3,T0);dock.ghost(g);bot.satin.opacity=mix(1,.3,g);const n=4.9,u=T0-1.05;hair.visible=T0>.95;const pth=s=>{s=cl(s);const w=s<.12?DOCK.clone().add(V(0,mix(.04,.058,s/.12),mix(-.1,-.0,s/.12))).lerp(V(1.32,.058,-1.672),s/.12):dock.path.getPointAt((s-.12)/.88).add(dock.G.position);return w}
-  const q=ss(0,2.6,u);setHair(pth,mix(.02,1,q),mix(1,0,ss(2.05,2.7,u)),.05,.34,.0021,.019);hair.material.emissive.set(0x7a2c00);for(const o of[hair,crumb]){o.material.depthTest=false;o.material.transparent=true;o.renderOrder=o===hair?21:20}
+  const q=ss(0,2.6,u);setHair(pth,mix(.02,1,q),mix(1,0,ss(2.05,2.7,u)),.05,.34,.0021,.019);hair.material.emissive.set(0x4a2600);for(const o of[hair,crumb]){o.material.depthTest=false;o.material.transparent=true;o.renderOrder=o===hair?21:20}
   const fill=ss(1.6,4.3,T0);dock.bag.scale.set(mix(.058,.071,fill),mix(.046,.064,fill),mix(.05,.062,fill));dock.bag.position.y=mix(.252,.262,fill)
   setCrumbs(c=>{if(T0<1.2)return;const a=(T0-1.2-c.u*2.6)/1.15;if(a<0)return;if(a<1&&T0<5){const p=pth(a);p.x+=(c.x-.5)*.02;p.y+=(c.z-.5)*.02;p.k=.8;return p}return V(1.34+(c.x-.5)*.085,.214+c.z*.012*(1+fill)+abs(sin(c.r))*.012,-1.862+(c.r/6-.5)*.075)})
   look(L([1.0,.55,-.45],[1.08,.46,-.53],e),L([1.335,.085,-1.72],[1.33,.115,-1.75],e),mix(37,34,e));break}
@@ -149,6 +151,7 @@ function frame(t){
  case 17:{ // product hero
   place(DOCK.x-.0,DOCK.z+.0);light(3.6,1.9,.85,.7,0,[-.6,1.2,1.6],[1.3,0,-1.6]);catSleep();look(L([.86,.5,-.02],[.93,.42,-.42],e),L([1.28,.08,-1.7],[1.32,.07,-1.7],e),36);break}}
  botBlob.position.y=.0016
+ if(hair.visible&&lastHair)setHair(...lastHair) // ribbons must face this frame's camera, set above by look()
  if(i!==9)beam.visible=false
  S.updateMatrixWorld(true);R.render(S,C)}
 const beamM=new T.MeshBasicMaterial({color:0x2f86ff,transparent:true,side:T.DoubleSide,depthWrite:false}),beam=add(S,new T.Group());{const s=new T.Shape();s.moveTo(-.02,.17);s.lineTo(.02,.17);s.lineTo(.2,.62);s.lineTo(-.2,.62);const g=new T.ShapeGeometry(s);g.rotateX(pi/2);const m=new T.Mesh(g,beamM);m.position.y=.006;beam.add(m);const m2=m.clone();m2.position.y=.045;beam.add(m2)}
