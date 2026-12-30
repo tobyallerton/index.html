@@ -1,0 +1,4 @@
+Woman, furniture, van, fridge, television, treadmill, laundry basket and plants: grab3d.com, CC0.
+Other props and sets: made in code for this project.
+three.js: MIT licence.
+Inter font by Rasmus Andersson: SIL Open Font License 1.1, https://openfontlicense.org

@@ -1,0 +1,26 @@
+# The UMAY walking pad video, rebuilt with the ready-made scenes
+product: umay-treadmill
+height: 1.07
+caption: You-may = UMAY
+
+[phone | 312 | steps | Goal: 10,000]  [deadpan] Three hundred and twelve steps. That's your whole day.
+[question | ARE YOU ALIVE? | Yes | Sort of]  Your phone thinks you've died.
+[fridge]  Half of those were to the fridge.
+[forgot]  [amused] The other half were back again, for the thing you forgot.
+[rain]  You could go for a walk. But it's pitch black at four, and the rain's coming in sideways.
+[card | GYM | Member since: January | Visits: 0 | £25.00 every single month]  You could go to the gym. [sighs] You've been paying for one since January.
+[tin | SAVE THE GYM | £25 a month could help someone else use it]  At this point, it's a charity donation.
+[washing]  And a treadmill? We all know what that is.
+[plug]  [deadpan] That's a clothes horse with a plug.
+[product]  So, try this one. It goes in front of the telly.
+[close | bottom]  Press start, the motor pulls the belt round,
+[walk | 3.0]  and you just... keep up.
+[close | top]  There's a rail to hold, and a spot for your tablet.
+[walk | 3.0]  So you can watch people make terrible decisions, while you make one good one.
+[fact | 5 mph | top speed]  It goes up to five miles an hour.
+[van | SORRY WE MISSED YOU]  That's a stroll, or what you do when the delivery driver's walking away.
+[fold]  Then it folds up, and stands against the wall.
+[pants]  So there's nowhere left to dry your pants.
+[oops]  [sighs] You'll have to buy an actual clothes horse. Like an adult.
+[show]  That's the You-may walking pad.
+[alert | WHO IS THIS? | Unusual activity: walking]  [deadpan] Your phone's going to think you've been stolen.
