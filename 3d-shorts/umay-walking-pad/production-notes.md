@@ -28,7 +28,7 @@ That's the You-may walking pad. [deadpan] Your phone's going to think you've bee
 - Proposed cast: the plugin's man (30s, short hair, stubble, pale shirt, jeans); same living room as the Roborock video.
 - Listing facts used: 0.6-5 mph, folds and stands upright, handrail, tablet spot. Title mentions 15% incline and 10 km/h, but the selected variant is no-incline and 5 mph, so neither is used. No weight-loss claims.
 - Visual gags: 312 steps and flat heartbeat on phone; fridge return trip; rain on window; cobwebbed gym card; old unbranded treadmill under washing with a sliding sock; delivery van panic jog; spotty boxers with nowhere to hang; tiny clothes horse collapses; step count races and phone flashes WHO IS THIS?
-- Voiceover: Jamie (ElevenLabs). Tighten gaps to about 0.3s, short beat before punchlines.
+- Voiceover: Charlotte (ElevenLabs), tightened from 67.4s to 57.8s, longest pause 0.2s. Clock: audio/voice-tight.wav
 
 ## Status
-Waiting for the MP3 and more listing photos (folded view, display, motor).
+Waiting for more listing photos (folded view, display, motor).
