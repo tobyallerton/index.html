@@ -38,5 +38,5 @@ So you're not emptying it every day. That's the Roborock Q10 S5 Plus.
 - Warm living room, oak floor, cream rug, tan sofa, cat bed by the dock
 
 ## Status
-Scene, animation and captions built. Clock: audio/voice-tight.wav (57.3s, 1720 frames at 30 fps).
+v1 exported in export-v1 (1080x1920, 30 fps, 57.3s). Clock: audio/voice-tight.wav (57.3s, 1720 frames at 30 fps).
 Render: python render.py OUT --h 1920 --range 0 1720 (or --times 1,2,3 for stills), then mux with FFmpeg.
