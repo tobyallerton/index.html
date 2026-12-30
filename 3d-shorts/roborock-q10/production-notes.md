@@ -34,9 +34,9 @@ So you're not emptying it every day. That's the Roborock Q10 S5 Plus.
 
 ## Cast and setting
 - Black Q10 S5+ and dock, to be modelled from the listing photos
-- Ginger Maine Coon: https://grab3d.com/models/animals/maine-coon-cat/ (CC0, rigged GLB: walk, run, idle, act-cute, sleep). Recoloured ginger in the shader, see cat-test-film.js
+- Ginger Maine Coon: https://grab3d.com/models/animals/maine-coon-cat/ (CC0, rigged GLB: walk, run, idle, act-cute, sleep). Recoloured ginger in the shader
 - Warm living room, oak floor, cream rug, tan sofa, cat bed by the dock
 
 ## Status
-Voiceover received (68.1s) and tightened to 57.3s, longest pause 0.30s. Use audio/voice-tight.wav as the clock. Robot, room and animation not built yet.
-Sleep pose needs its position and floor contact checked.
+Scene, animation and captions built. Clock: audio/voice-tight.wav (57.3s, 1720 frames at 30 fps).
+Render: python render.py OUT --h 1920 --range 0 1720 (or --times 1,2,3 for stills), then mux with FFmpeg.

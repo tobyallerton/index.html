@@ -1,0 +1,60 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV
+Style: D,Inter ExtraBold,94,&H00FFFFFF,&H00101010,&H90000000,0,1,7,2,2,90,130,440
+[Events]
+Format: Layer,Start,End,Style,Text
+Dialogue: 0,0:00:00.00,0:00:01.06,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}You're looking at
+Dialogue: 0,0:00:01.06,0:00:02.20,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}a robot vacuum
+Dialogue: 0,0:00:02.20,0:00:03.75,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}from under the floor.
+Dialogue: 0,0:00:03.75,0:00:04.52,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Watch what happens
+Dialogue: 0,0:00:04.52,0:00:05.84,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}to this cat hair.
+Dialogue: 0,0:00:05.84,0:00:07.22,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Normally, hair like this
+Dialogue: 0,0:00:07.22,0:00:08.48,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}wraps round the brush
+Dialogue: 0,0:00:08.48,0:00:09.80,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}until you're sat there
+Dialogue: 0,0:00:09.80,0:00:10.52,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}cutting it out
+Dialogue: 0,0:00:10.52,0:00:11.33,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}with scissors.
+Dialogue: 0,0:00:11.73,0:00:12.50,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}But here,
+Dialogue: 0,0:00:12.50,0:00:13.28,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}the side brush
+Dialogue: 0,0:00:13.28,0:00:14.44,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}flicks it in.
+Dialogue: 0,0:00:14.44,0:00:15.66,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}A comb helps keep it
+Dialogue: 0,0:00:15.66,0:00:16.62,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}off the roller.
+Dialogue: 0,0:00:16.62,0:00:18.08,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}And suction pulls it up
+Dialogue: 0,0:00:18.08,0:00:19.48,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}into the robot.
+Dialogue: 0,0:00:19.48,0:00:20.14,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}It doesn't just
+Dialogue: 0,0:00:20.14,0:00:21.59,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}bump around, either.
+Dialogue: 0,0:00:21.59,0:00:22.38,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}That little turret
+Dialogue: 0,0:00:22.38,0:00:22.94,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}on top
+Dialogue: 0,0:00:22.94,0:00:23.94,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}uses a laser
+Dialogue: 0,0:00:23.94,0:00:25.40,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}to map the room,
+Dialogue: 0,0:00:25.40,0:00:26.16,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}so it cleans
+Dialogue: 0,0:00:26.16,0:00:27.81,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}in neat lines.
+Dialogue: 0,0:00:27.81,0:00:29.00,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Slipper on the floor?
+Dialogue: 0,0:00:29.00,0:00:29.54,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}It's designed
+Dialogue: 0,0:00:29.54,0:00:30.44,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}to spot it
+Dialogue: 0,0:00:30.44,0:00:31.76,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}and go around.
+Dialogue: 0,0:00:31.76,0:00:32.76,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Behind the brush,
+Dialogue: 0,0:00:32.76,0:00:33.80,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}there's a mop pad,
+Dialogue: 0,0:00:33.80,0:00:34.64,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}vibrating
+Dialogue: 0,0:00:34.64,0:00:36.66,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}3,000 times a minute.
+Dialogue: 0,0:00:36.66,0:00:38.25,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Then it reaches a rug.
+Dialogue: 0,0:00:38.25,0:00:39.20,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}So the wet mop
+Dialogue: 0,0:00:39.20,0:00:40.92,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}lifts itself 8mm,
+Dialogue: 0,0:00:40.92,0:00:42.44,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}and it carries on
+Dialogue: 0,0:00:42.44,0:00:43.35,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}vacuuming.
+Dialogue: 0,0:00:43.35,0:00:44.24,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Back at the dock,
+Dialogue: 0,0:00:44.24,0:00:45.18,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}all that fur
+Dialogue: 0,0:00:45.18,0:00:46.64,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}gets sucked into a bag
+Dialogue: 0,0:00:46.64,0:00:47.42,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}that can last
+Dialogue: 0,0:00:47.42,0:00:49.27,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}up to 7 weeks.
+Dialogue: 0,0:00:49.27,0:00:49.88,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}So you're not
+Dialogue: 0,0:00:49.88,0:00:51.76,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}emptying it every day.
+Dialogue: 0,0:00:51.76,0:00:52.52,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}And the cat?
+Dialogue: 0,0:00:52.52,0:00:53.55,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Not bothered.
+Dialogue: 0,0:00:53.55,0:00:54.12,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}That's the
+Dialogue: 0,0:00:54.12,0:00:54.94,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Roborock
+Dialogue: 0,0:00:54.94,0:00:57.30,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Q10 S5+

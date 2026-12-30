@@ -1,0 +1,5 @@
+Three.js r170, GLTFLoader, RoomEnvironment, RoundedBoxGeometry - MIT (scene/lib/LICENSE)
+Cat, sofa, table, lamps, plants, slippers, side table: https://grab3d.com - CC0 1.0 (recoloured in the scene)
+Wood texture: https://polyhaven.com/a/wood_table_001 - CC0 1.0
+Robot and dock: modelled from the TikTok Shop listing photos. Inside views are simplified illustrations.
+Voice: supplied by the project owner (ElevenLabs)
