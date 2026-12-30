@@ -1,0 +1,3 @@
+Characters, furniture and props: grab3d.com, CC0 (woman-in-sweater rigged, television, delivery van, treadmill, laundry basket, refrigerator, sofa, tables, lamps, plants).
+UMAY treadmill, phone, tablet, clothes, boxers, clothes horse, plug, tin, gym card, umbrella and sets: modelled in code for this video.
+three.js r170: MIT.

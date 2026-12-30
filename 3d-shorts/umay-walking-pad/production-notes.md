@@ -25,10 +25,12 @@ That's the You-may walking pad. [deadpan] Your phone's going to think you've bee
 
 ## Decisions
 - NO CATS anywhere (script, room, props).
-- Proposed cast: the plugin's man (30s, short hair, stubble, pale shirt, jeans); same living room as the Roborock video.
+- Same living room as the Roborock video, without the cat bed.
 - Listing facts used: 0.6-5 mph, folds and stands upright, handrail, tablet spot. Title mentions 15% incline and 10 km/h, but the selected variant is no-incline and 5 mph, so neither is used. No weight-loss claims.
 - Visual gags: 312 steps and flat heartbeat on phone; fridge return trip; rain on window; cobwebbed gym card; old unbranded treadmill under washing with a sliding sock; delivery van panic jog; spotty boxers with nowhere to hang; tiny clothes horse collapses; step count races and phone flashes WHO IS THIS?
 - Voiceover: Charlotte (ElevenLabs), tightened from 67.4s to 57.8s, longest pause 0.2s. Clock: audio/voice-tight.wav
 
 ## Status
-Waiting for more listing photos (folded view, display, motor).
+- Cast chosen: woman in yellow jumper (B).
+- Scene built, 28 shots; stills checked, storyboard-v1.jpg. Waiting for the go-ahead for the full 1080x1920 render (1,734 frames, about 30 minutes in 4 parallel parts), then captions and mux.
+- Not confirmed from the listing: motor/drive layout inside the cover (illustrative), folded size.
