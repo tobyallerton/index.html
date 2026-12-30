@@ -89,6 +89,7 @@ const has=a=>a&&a.length&&a[0]
 // ---------- product placement: big things stand on the floor, small ones on the coffee table
 const H=PR.h,WD=PR.w,small=H<.45&&WD<.6,FL=V(.35,0,-.35),TB=V(-1.2,TAB,-.12)
 const putP=(rot=0,at)=>{const q=at||(small?TB:FL);PR.G.visible=true;PR.G.position.copy(q);PR.G.rotation.set(0,rot,0);prBlob.visible=true;prBlob.position.set(q.x,q.y+.0045,q.z);prBlob.scale.set(WD*1.45,PR.d*1.5+.04,1);return V(q.x,q.y+H/2,q.z)}
+const wide=max(1,(WD*.8+(PR.flat?0:PR.d)*.65)*.98/max(H*.56,WD*.98))   // deep products need a wider reveal
 const R0=max(H*.56,WD*.98)                       // radius that must fit the narrow frame
 // keep the camera inside the room and in front of the telly: if it can't back away far enough, use a wider lens
 const inRoom=(c,dir,d)=>{for(const[k,lo,hi]of[['x',-2.1,2.1],['y',.06,2.35],['z',-1.2,2.05]]){if(dir[k]>1e-5)d=min(d,(hi-c[k])/dir[k]);if(dir[k]<-1e-5)d=min(d,(lo-c[k])/dir[k])}return max(.05,d)}
@@ -108,8 +109,8 @@ const SHOTS={
  tin(s,d,a,t){cardSet();tin.visible=true;tin.write(a);tin.position.set(-1.2,TAB,-.15);tin.rotation.y=pi/2;const k=ss(.15,1.0,s);card.write(CFG.lastCard||['MEMBERSHIP','Visits: 0']);card.position.set(-1.2,TAB+mix(.36,.115,k),-.15);card.rotation.set(0,mix(.5,0,ss(0,.4,s)),0);card.visible=k<.985;coins.forEach((c,j)=>{const q=s-1.0-j*.2;c.visible=q>0&&q<.42;c.position.set(-1.2+(j%2?.012:-.012),TAB+max(.18,.42-1.35*q*q),-.15);c.rotation.set(pi/2+.5*sin(q*11),0,.2)});look(V(-1.1,TAB+.27,.62).lerp(V(-1.12,TAB+.25,.55),s/d),V(-1.2,TAB+.145,-.15),30)},
  washing(s,d){light({kt:V(.75,.6,.75)});setOld(0);look(V(-1.7,1.7,2.35).lerp(V(-1.35,1.5,2.2),s/d),V(.72,.6,.72),50)},
  plug(s,d){light({kt:V(.75,.6,.75)});setOld(ss(.2,1.35,s));plug.visible=true;plug.position.set(-.28,.03,1.75);plug.rotation.set(-.25,-.55,.12);look(V(-.72,.3,2.5).lerp(V(-.62,.24,2.36),s/d),V(.2,.24,1.2),58)},
- product(s,d){const c=putP(PR.flat?0:.0);prodLight(c);const k=kick(s/.5);orbit(c,PR.flat?mix(-.3,-.12,s/d):mix(-.75,-.4,s/d),.2,mix(1.3,1.12,k),36,.12)},
- spin(s,d,a,t){const c=putP(PR.flat?.32*sin(s/d*2*pi):s/d*2*pi);prodLight(c);orbit(c,0,.22,1.2,36,.12)},
+ product(s,d){const c=putP(PR.flat?0:.0);prodLight(c);const k=kick(s/.5);orbit(c,PR.flat?mix(-.3,-.12,s/d):mix(-.75,-.4,s/d),.2,mix(1.3,1.12,k)*wide,36,.12)},
+ spin(s,d,a,t){const c=putP(PR.flat?.32*sin(s/d*2*pi):s/d*2*pi);prodLight(c);orbit(c,0,.22,1.2*max(1,wide*.8),36,.12)},
  close(s,d,a){const c=putP(0);prodLight(c);const y=a[0]==='top'?.3:a[0]==='bottom'?-.3:0;c.y+=H*y;orbit(c,PR.flat?mix(.16,.04,s/d):mix(.55,.25,s/d),.14,mix(.72,.6,s/d),34)},
  fact(s,d,a){const c=putP(0);prodLight(c);orbit(c,PR.flat?.1:mix(.45,.3,s/d),.16,1.6,36,-.28);label.show(a[0]||'',a[1]||'');label.visible=true;const k=kick(s/.28);const z=Math.tan(C.fov*pi/360)/Math.tan(18*pi/180);label.position.copy(C.localToWorld(V(0,.116*z,-.5)));label.quaternion.copy(C.quaternion);label.scale.setScalar(z*mix(.6,1,k))},
  show(s,d,a,t){const q=small?TB:V(.95,0,-.55),c=putP(PR.flat?-.1:-.25,q);light({kt:V(q.x-.2,.9,q.z),kd:V(-1,2,2.4)});const px=small?-.62:q.x-WD/2-.42,pz=small?-.35:q.z+.05;stand(px,0,pz,small?-.35:.35);idle(t);nod(mix(small?-.5:.5,0,ss(d*.45,d*.45+.4,s)),.05);hips();const L=px-.42,Rr=q.x+WD/2+.08,m=V((L+Rr)/2,max(1.72,H)*.5+.02,q.z),need=max((Rr-L)/2/(9/16),max(1.72,H)*.56),dir=V(-.1,.16,1).normalize(),dd=inRoom(m,dir,need/Math.tan(22*pi/180));look(m.clone().addScaledVector(dir,dd),V(m.x,m.y-need*.05,m.z),min(80,2*Math.atan(need/(dd-.15))*180/pi))},
