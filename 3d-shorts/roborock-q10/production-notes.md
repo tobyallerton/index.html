@@ -38,5 +38,5 @@ So you're not emptying it every day. That's the Roborock Q10 S5 Plus.
 - Warm living room, oak floor, cream rug, tan sofa, cat bed by the dock
 
 ## Status
-Waiting for the voiceover (MP3, WAV or M4A). Robot, room and animation not built yet.
+Voiceover received (68.1s) and tightened to 57.3s, longest pause 0.30s. Use audio/voice-tight.wav as the clock. Robot, room and animation not built yet.
 Sleep pose needs its position and floor contact checked.
