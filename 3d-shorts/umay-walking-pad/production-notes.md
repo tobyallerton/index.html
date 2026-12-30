@@ -32,5 +32,5 @@ That's the You-may walking pad. [deadpan] Your phone's going to think you've bee
 
 ## Status
 - Cast chosen: woman in yellow jumper (B).
-- Scene built, 28 shots; stills checked, storyboard-v1.jpg. Waiting for the go-ahead for the full 1080x1920 render (1,734 frames, about 30 minutes in 4 parallel parts), then captions and mux.
+- v1 rendered and exported: export-v1/ (captioned and clean, 1080x1920, 30 fps, 57.8s).
 - Not confirmed from the listing: motor/drive layout inside the cover (illustrative), folded size.

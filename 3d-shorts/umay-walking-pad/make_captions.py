@@ -22,7 +22,11 @@ for c in C:
     if q and (c[2][0].isupper()): c[0]=min(q,key=lambda x:abs(x-c[0]))
 for a,b in zip(C,C[1:]+[[57.75,57.75,'']]): a[1]=b[0]-.001 if b[0]-a[1]<.6 else a[1]+.25
 f=lambda t:'%02d:%02d:%02d,%03d'%(t//3600,t//60%60,t%60,round(t%1*1000)%1000)
-open('captions.srt','w').write('\n'.join(f'{i}\n{f(a)} --> {f(b)}\n{p}\n' for i,(a,b,p) in enumerate(C,1)))
+open('export-v1/captions.srt','w').write('\n'.join(f'{i}\n{f(a)} --> {f(b)}\n{p}\n' for i,(a,b,p) in enumerate(C,1)))
+# keep captions off the on-screen jokes: (from, to, height)
+LINES={"you've been stolen.":"you've been\\Nstolen."}
+MOVE=[(2.9,4.5,860),(18.3,20.6,290),(23.2,25.0,880),(55.6,58,280)]
+pos=lambda a:next((f'\\an5\\pos({330 if p>55 else 520},{y})' for p,q,y in MOVE if p<=a<q),'')
 g=lambda t:'%d:%02d:%05.2f'%(t//3600,t//60%60,t%60)
-open('captions.ass','w').write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nScaledBorderAndShadow: yes\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV\nStyle: D,Inter ExtraBold,94,&H00FFFFFF,&H00101010,&H90000000,0,1,7,2,2,90,130,440\n[Events]\nFormat: Layer,Start,End,Style,Text\n"+''.join(f'Dialogue: 0,{g(a)},{g(b)},D,{{\\fscx88\\fscy88\\t(0,90,\\fscx100\\fscy100)}}{p}\n' for a,b,p in C))
+open('export-v1/captions.ass','w').write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nScaledBorderAndShadow: yes\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV\nStyle: D,Inter ExtraBold,94,&H00FFFFFF,&H00101010,&H90000000,0,1,7,2,2,90,130,440\n[Events]\nFormat: Layer,Start,End,Style,Text\n"+''.join(f'Dialogue: 0,{g(a)},{g(b)},D,{{{pos(a)}\\fscx88\\fscy88\\t(0,90,\\fscx100\\fscy100)}}{LINES.get(p,p)}\n' for a,b,p in C))
 print(min(b-a for a,b,p in C),max(len(p) for p in ph));print([(round(a,2),p) for a,b,p in C])
