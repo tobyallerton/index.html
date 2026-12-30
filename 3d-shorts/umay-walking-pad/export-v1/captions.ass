@@ -1,0 +1,75 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV
+Style: D,Inter ExtraBold,94,&H00FFFFFF,&H00101010,&H90000000,0,1,7,2,2,90,130,440
+[Events]
+Format: Layer,Start,End,Style,Text
+Dialogue: 0,0:00:00.00,0:00:01.92,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}312 steps.
+Dialogue: 0,0:00:01.92,0:00:03.01,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}That's your whole day.
+Dialogue: 0,0:00:03.01,0:00:03.58,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Your phone thinks
+Dialogue: 0,0:00:03.58,0:00:04.57,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}you've died.
+Dialogue: 0,0:00:04.57,0:00:05.16,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Half of those
+Dialogue: 0,0:00:05.16,0:00:06.30,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}were to the fridge.
+Dialogue: 0,0:00:06.30,0:00:06.88,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}The other half
+Dialogue: 0,0:00:06.88,0:00:07.64,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}were back again
+Dialogue: 0,0:00:07.64,0:00:08.26,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}for the thing
+Dialogue: 0,0:00:08.26,0:00:09.36,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}you forgot.
+Dialogue: 0,0:00:09.36,0:00:09.72,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}You could
+Dialogue: 0,0:00:09.72,0:00:10.88,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}go for a walk.
+Dialogue: 0,0:00:10.88,0:00:11.74,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}But it's pitch black
+Dialogue: 0,0:00:11.74,0:00:12.30,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}at four,
+Dialogue: 0,0:00:12.30,0:00:13.18,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}and the rain's
+Dialogue: 0,0:00:13.18,0:00:14.25,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}coming in sideways.
+Dialogue: 0,0:00:14.67,0:00:14.96,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}You could
+Dialogue: 0,0:00:14.96,0:00:16.12,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}go to the gym.
+Dialogue: 0,0:00:16.12,0:00:16.94,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}You've been paying
+Dialogue: 0,0:00:16.94,0:00:17.32,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}for one
+Dialogue: 0,0:00:17.32,0:00:18.48,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}since January.
+Dialogue: 0,0:00:18.48,0:00:19.14,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}At this point,
+Dialogue: 0,0:00:19.14,0:00:20.80,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}it's a charity donation.
+Dialogue: 0,0:00:20.80,0:00:21.91,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}And a treadmill?
+Dialogue: 0,0:00:21.91,0:00:22.34,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}We all know
+Dialogue: 0,0:00:22.34,0:00:23.45,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}what that is.
+Dialogue: 0,0:00:23.45,0:00:24.30,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}That's a clothes horse
+Dialogue: 0,0:00:24.30,0:00:25.20,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}with a plug.
+Dialogue: 0,0:00:25.20,0:00:26.43,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}So try this one.
+Dialogue: 0,0:00:26.43,0:00:27.00,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}It goes in front
+Dialogue: 0,0:00:27.00,0:00:27.96,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}of the telly.
+Dialogue: 0,0:00:27.96,0:00:28.56,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Press start.
+Dialogue: 0,0:00:28.56,0:00:29.68,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}The motor pulls
+Dialogue: 0,0:00:29.68,0:00:30.36,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}the belt round,
+Dialogue: 0,0:00:30.36,0:00:31.20,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}and you just
+Dialogue: 0,0:00:31.20,0:00:32.38,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}keep up.
+Dialogue: 0,0:00:32.38,0:00:32.80,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}There's a rail
+Dialogue: 0,0:00:32.80,0:00:33.36,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}to hold,
+Dialogue: 0,0:00:33.36,0:00:33.92,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}and a spot
+Dialogue: 0,0:00:33.92,0:00:35.10,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}for your tablet.
+Dialogue: 0,0:00:35.10,0:00:35.76,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}So you can watch
+Dialogue: 0,0:00:35.76,0:00:36.26,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}people make
+Dialogue: 0,0:00:36.26,0:00:37.18,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}terrible decisions
+Dialogue: 0,0:00:37.18,0:00:38.02,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}while you make
+Dialogue: 0,0:00:38.02,0:00:39.06,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}one good one.
+Dialogue: 0,0:00:39.06,0:00:39.76,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}It goes up to
+Dialogue: 0,0:00:39.76,0:00:41.07,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}five miles an hour.
+Dialogue: 0,0:00:41.07,0:00:42.18,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}That's a stroll.
+Dialogue: 0,0:00:42.18,0:00:42.74,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Or what you do
+Dialogue: 0,0:00:42.74,0:00:43.44,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}when the delivery
+Dialogue: 0,0:00:43.44,0:00:45.02,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}driver's walking away.
+Dialogue: 0,0:00:45.02,0:00:46.00,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Then it folds up
+Dialogue: 0,0:00:46.00,0:00:46.66,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}and stands
+Dialogue: 0,0:00:46.66,0:00:47.78,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}against the wall.
+Dialogue: 0,0:00:47.78,0:00:48.70,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}So there's nowhere left
+Dialogue: 0,0:00:48.70,0:00:50.18,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}to dry your pants.
+Dialogue: 0,0:00:50.18,0:00:51.08,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}You'll have to buy
+Dialogue: 0,0:00:51.08,0:00:51.64,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}an actual
+Dialogue: 0,0:00:51.64,0:00:52.78,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}clothes horse.
+Dialogue: 0,0:00:52.78,0:00:53.78,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Like an adult.
+Dialogue: 0,0:00:53.78,0:00:54.18,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}That's the
+Dialogue: 0,0:00:54.18,0:00:55.79,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}UMAY walking pad.
+Dialogue: 0,0:00:55.79,0:00:56.28,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}Your phone's
+Dialogue: 0,0:00:56.28,0:00:56.72,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}going to think
+Dialogue: 0,0:00:56.72,0:00:57.75,D,{\fscx88\fscy88\t(0,90,\fscx100\fscy100)}you've been stolen.
