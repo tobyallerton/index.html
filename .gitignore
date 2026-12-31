@@ -8,3 +8,6 @@ skills/viral-slideshow-factory/models/
 # Installed script dependencies
 node_modules/
 skills/viral-slideshow-factory/scripts/package-lock.json
+
+# Clip bank (other creators' footage, no permission to republish yet)
+clip_bank/
