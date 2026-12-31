@@ -1,0 +1,29 @@
+{
+ "style": "outline",
+ "slides": [
+  {
+   "image": "raw/slide-1.png",
+   "text": "when did you last take your creatine?",
+   "position": "top",
+   "size": 84
+  },
+  {
+   "image": "raw/slide-2.png",
+   "text": "leave these by the kettle instead",
+   "position": "top",
+   "size": 84
+  },
+  {
+   "image": "raw/slide-3.png",
+   "text": "3 gummies = 4.5g creatine + electrolytes",
+   "position": "top",
+   "size": 78
+  },
+  {
+   "image": "raw/slide-4.png",
+   "text": "4 flavours. which one are you picking?",
+   "position": "top",
+   "size": 80
+  }
+ ]
+}
